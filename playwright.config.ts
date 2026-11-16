@@ -8,6 +8,7 @@ const baseURL = "http://localhost:3000";
 
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: "./tests/global-setup.ts",
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   use: { baseURL, trace: "retain-on-failure" },
