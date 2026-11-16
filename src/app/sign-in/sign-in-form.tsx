@@ -1,22 +1,16 @@
 "use client";
 
 import { useActionState } from "react";
-import { sendSignInEmail, verifySignInCode, type SignInState } from "./actions";
+import { signInStep, type SignInState } from "./actions";
 
 const initial: SignInState = { step: "email" };
 
 export function SignInForm({ linkError }: { linkError: boolean }) {
-  const [state, setState] = useActionState(
-    async (prev: SignInState, formData: FormData) =>
-      formData.get("intent") === "code"
-        ? verifySignInCode(prev, formData)
-        : sendSignInEmail(prev, formData),
-    initial,
-  );
+  const [state, action, pending] = useActionState(signInStep, initial);
 
   if (state.step === "code") {
     return (
-      <form action={setState} className="stack">
+      <form action={action} className="stack">
         <p>
           We sent a sign-in link to <strong>{state.email}</strong>. Open it on
           this device, or enter the 6-digit code from the email.
@@ -32,14 +26,17 @@ export function SignInForm({ linkError }: { linkError: boolean }) {
           />
         </label>
         <input type="hidden" name="intent" value="code" />
+        <input type="hidden" name="email" value={state.email} />
         {state.error && <p role="alert" className="error">{state.error}</p>}
-        <button type="submit">Sign in</button>
+        <button type="submit" disabled={pending}>
+          {pending ? "Checking…" : "Sign in"}
+        </button>
       </form>
     );
   }
 
   return (
-    <form action={setState} className="stack">
+    <form action={action} className="stack">
       <label className="field">
         <span>Email</span>
         <input name="email" type="email" autoComplete="email" required />
@@ -51,7 +48,9 @@ export function SignInForm({ linkError }: { linkError: boolean }) {
         </p>
       )}
       {state.error && <p role="alert" className="error">{state.error}</p>}
-      <button type="submit">Email me a sign-in link</button>
+      <button type="submit" disabled={pending}>
+        {pending ? "Sending…" : "Email me a sign-in link"}
+      </button>
     </form>
   );
 }

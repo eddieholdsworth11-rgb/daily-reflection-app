@@ -7,39 +7,42 @@ export type SignInState =
   | { step: "email"; error?: string }
   | { step: "code"; email: string; error?: string };
 
-// Step 1: email a magic link (and a 6-digit code) to the address.
-export async function sendSignInEmail(
+// Given straight to the form, so it also posts before JavaScript has loaded.
+export async function signInStep(
   _prev: SignInState,
   formData: FormData,
 ): Promise<SignInState> {
+  return formData.get("intent") === "code"
+    ? verifySignInCode(formData)
+    : sendSignInEmail(formData);
+}
+
+async function sendSignInEmail(formData: FormData): Promise<SignInState> {
   const email = String(formData.get("email") ?? "").trim();
   if (!email) return { step: "email", error: "Enter your email address." };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({ email });
   if (error) {
-    return { step: "email", error: "Could not send the email. Try again in a minute." };
+    console.error("Sign-in email failed:", error.status, error.code, error.message);
+    return { step: "email", error: `Could not send the email: ${error.message}` };
   }
   return { step: "code", email };
 }
 
-// Step 2 (optional): sign in with the code from the email. This is the path for
-// the iPhone home-screen app, where tapping the link would open Safari instead.
-export async function verifySignInCode(
-  prev: SignInState,
-  formData: FormData,
-): Promise<SignInState> {
-  if (prev.step !== "code") return prev;
+// The iPhone home-screen app signs in with the code: links open in Safari instead.
+async function verifySignInCode(formData: FormData): Promise<SignInState> {
+  const email = String(formData.get("email") ?? "");
   const token = String(formData.get("code") ?? "").replace(/\s/g, "");
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({
-    email: prev.email,
-    token,
-    type: "email",
-  });
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
   if (error) {
-    return { ...prev, error: "That code did not work. Check the latest email and try again." };
+    return {
+      step: "code",
+      email,
+      error: "That code did not work. Check the latest email and try again.",
+    };
   }
   redirect("/");
 }
