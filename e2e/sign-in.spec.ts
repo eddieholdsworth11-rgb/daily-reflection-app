@@ -42,7 +42,7 @@ test("signs in with the emailed code, as the home-screen app does", async ({ pag
 
 test("a used or broken link returns to sign-in with a message", async ({ page }) => {
   await page.goto("/auth/confirm?token_hash=not-a-real-token&type=email");
-  await expect(page).toHaveURL(/\/sign-in\?error=link$/);
+  await expect(page).toHaveURL(/\/sign-in\/expired$/);
   await expect(page.getByText("That sign-in link has expired or was already used")).toBeVisible();
 });
 
@@ -111,4 +111,44 @@ test("signing out returns to the sign-in screen", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("signing in works before the page's JavaScript has loaded", async ({ browser }) => {
+  // A quick tap on a slow connection lands before JavaScript loads.
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  const email = uniqueEmail("e2e-nojs");
+
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByText(`We sent a sign-in link to ${email}`)).toBeVisible();
+
+  const { code } = await latestSignInEmail(email);
+  await page.getByLabel("Code").fill(code);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId("signed-in-as")).toHaveText(`Signed in as ${email}`);
+  await context.close();
+});
+
+test("the button shows the email is being sent", async ({ page }) => {
+  // Slow the form's request down so the waiting state is visible.
+  await page.route("**/sign-in", async (route) => {
+    if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 1_500));
+    await route.continue();
+  });
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(uniqueEmail("e2e-pending"));
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("button", { name: "Sending…" })).toBeDisabled();
+  await expect(page.getByText("We sent a sign-in link to")).toBeVisible();
+});
+
+test("a failed send shows Supabase's reason", async ({ page }) => {
+  await page.goto("/sign-in");
+  // Passes the browser's email check, but the mail server refuses it.
+  await page.getByLabel("Email").fill("x..y@example.test");
+  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Could not send the email:" })).toBeVisible();
 });

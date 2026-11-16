@@ -12,5 +12,5 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
     if (!error) return NextResponse.redirect(new URL("/", request.url), 303);
   }
-  return NextResponse.redirect(new URL("/sign-in?error=link", request.url), 303);
+  return NextResponse.redirect(new URL("/sign-in/expired", request.url), 303);
 }
