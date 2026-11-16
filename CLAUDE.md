@@ -21,5 +21,28 @@ A personal end-of-day journal for one user (Eddie). Installable web app on phone
 - Never log Entry text. Never persist audio.
 - Secrets live in environment variables and GitHub or Vercel secrets, never in the repository.
 
+## Stack
+- Next.js 16 (App Router, TypeScript) on Vercel. This Next.js version differs from older training data: check `node_modules/next/dist/docs/` before using an API (see `AGENTS.md`). Middleware is now `src/proxy.ts`. Cache Components is on, so anything reading cookies or the session must sit inside `<Suspense>`.
+- Supabase for Postgres, auth and scheduled functions, through `@supabase/ssr`. Server code gets a client acting as the signed-in user from `src/lib/supabase/server.ts`.
+- Sign-in: the email carries a magic link (to `/auth/confirm`) and a 6-digit code. The code is for the iPhone home-screen app, because links open in Safari, which has separate cookies. The email template is `supabase/templates/magic_link.html`; the hosted project needs the same template pasted into its dashboard.
+- Tests: Vitest (`tests/`) for the server interface against local Supabase; Playwright (`e2e/`) for browser flows, on desktop Chrome and iPhone (WebKit). Tests read sign-in emails from the local Mailpit inbox.
+
 ## Commands
-To be filled in by ticket 01 (install, dev server, local Supabase, tests).
+Prerequisites: Node 24 or later, and OrbStack or Docker Desktop running (local Supabase runs in containers).
+
+```sh
+npm install                  # install dependencies
+npx playwright install chromium webkit   # once, for browser tests
+npm run db:start             # start local Supabase (Studio at http://127.0.0.1:54323, test inbox at http://127.0.0.1:54324)
+npm run env:local            # write .env.local from the local Supabase (local values, not secrets)
+npm run dev                  # dev server at http://localhost:3000 (use localhost, not 127.0.0.1: sign-in links point there)
+npm test                     # Vitest against local Supabase
+npm run test:e2e             # Playwright; starts the dev server if one is not running
+npm run lint                 # ESLint
+npm run typecheck            # generate Next.js route types, then tsc
+npm run build                # production build
+npm run db:reset             # rebuild the local database from supabase/migrations
+npm run db:stop              # stop local Supabase
+```
+
+After changing `supabase/config.toml` or an email template, restart Supabase (`npm run db:stop && npm run db:start`).

@@ -8,3 +8,10 @@ node_modules/
 dist/
 coverage/
 supabase/.temp/
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+/test-results/
+/playwright-report/
+/playwright/.cache/
