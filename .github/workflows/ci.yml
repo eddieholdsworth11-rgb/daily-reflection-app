@@ -57,6 +57,18 @@ jobs:
         run: npx supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: npm run env:local
 
+      # `supabase start` has applied every migration. These check the result.
+      - name: Database lint (SQL errors in migrations)
+        run: npx supabase db lint --fail-on error
+      - name: Database types match the migrations
+        run: |
+          npm run db:types
+          if [ -n "$(git status --porcelain src/server/database.types.ts)" ]; then
+            echo "::error::src/server/database.types.ts is out of date. Run 'npm run db:types' and commit it."
+            git diff src/server/database.types.ts
+            exit 1
+          fi
+
       - name: Behaviour tests (Vitest)
         run: npm test
 

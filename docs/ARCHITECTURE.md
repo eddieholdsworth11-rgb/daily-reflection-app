@@ -28,16 +28,66 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 | `src/app/auth/confirm/route.ts` | Where the link in the sign-in email lands. |
 | `src/app/manifest.ts`, `src/app/icons/` | What makes the app installable: its name, start screen, full-screen mode and icons. |
 | `src/proxy.ts` | Runs before every request. Refreshes the session and sends signed-out visitors to `/sign-in`. |
+| `src/app/_entry/` | Today's Entry screen: the form, the sliders and the server action Save calls. Folders starting with `_` are not web addresses. |
+| `src/app/_shared/` | Small pieces used by several screens, such as telling the server the device's timezone. |
+| `src/server/journal/` | The journal itself: the rules, the server interface and the database code. See below. |
+| `src/server/composition.ts` | Plugs the real services into the journal for each request. |
+| `src/server/database.types.ts` | TypeScript types for the database tables, generated from the migrations by `npm run db:types`. Never edited by hand. |
 | `src/lib/supabase/` | Creates a Supabase connection that acts as the signed-in user, for server code. |
 | `supabase/config.toml` | Settings for the local Supabase (ports, sign-in rules, email templates). |
 | `supabase/templates/` | The sign-in email. The hosted project needs the same template pasted into its dashboard. |
-| `supabase/migrations/` | Database changes, applied in order (from ticket 02). |
+| `supabase/migrations/` | Database changes, applied in order. The first creates the Entry table. |
 | `tests/` | Vitest tests: server behaviour against local Supabase. `tests/support/` holds shared helpers. |
 | `e2e/` | Playwright tests: click through the real app in Chrome and iPhone WebKit. |
 | `.github/workflows/ci.yml` | The CI pipeline (see below). |
 | `scripts/` | Small developer scripts, such as writing `.env.local`. |
+| `docs/decisions/` | Short records of design decisions and why they were made. |
 
-The single server interface from `docs/SPEC.md` (`getDay`, `saveEntry`, `listDays` and the rest) does not exist yet. Ticket 02 creates it, and this section will say where it lives.
+## The server interface and its layers
+
+Everything the app does with the journal goes through one interface, `createJournal` in `src/server/journal/journal.ts`. It has `getDay` and `saveEntry` so far; `listDays`, `exportCsv` and the rest from `docs/SPEC.md` join it in later tickets. Screens and tests both call it, so tests check exactly what the app does.
+
+```
+ Screen (src/app/page.tsx, _entry/)
+     │  calls getDay / saveEntry
+     ▼
+ Journal (journal/journal.ts)        the server interface
+     │  uses rules from               entry.ts: what a valid Entry is
+     │                                day.ts:   which calendar Day it is in a timezone
+     │  talks to the outside only through ports (journal/ports.ts):
+     ├── EntryRepository  ─► supabase-entry-repository.ts ─► Supabase, as the signed-in user
+     ├── Clock            ─► the real clock (tests use a fixed one)
+     ├── AiPipeline       ─► nothing yet (ticket 10); tests have a fake
+     └── Transcriber      ─► nothing yet (ticket 13); tests have a fake
+```
+
+- **The rules don't know about the database or the clock.** They take values in and give answers back, so they are easy to read and test.
+- **Ports** are the shapes the journal needs from outside ("something that can find and save Entries", "something that tells the time"). `composition.ts` plugs in the real ones for each request; `tests/support/journal.ts` plugs in the test ones. Swapping local and hosted Supabase is only a matter of settings: the code is the same.
+- **The database code is never faked.** It is tested against the real local Supabase, because row-level security lives in the database and only a real database can prove it works.
+- Why this shape: `docs/decisions/0001-layered-server.md`.
+
+## How saving an Entry works
+
+```
+1. Opening the app       page.tsx asks the journal for today's Day. "Today" is
+                         worked out in the device's timezone, which the browser
+                         stores in a `tz` cookie (set on the sign-in screen and
+                         re-checked on every open).
+
+2. Typing and sliding    The form keeps the text and Scores in the browser.
+                         A slider starts as "Not set"; an unset Score is saved
+                         as empty, never as a made-up middle value.
+
+3. Save                  The form posts to saveTodayEntry (_entry/actions.ts),
+                         which calls journal.saveEntry. The rules check it
+                         (some text or a Score; Scores 1 to 10; the Day is
+                         today), then the repository saves it.
+
+4. The database          One row per owner per Day (a unique rule on owner and
+                         date), so a second save updates the same row. Row-level
+                         security means the row can only be read or changed by
+                         the account that owns it.
+```
 
 ## How sign-in works
 
@@ -77,16 +127,24 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 | Sign-in emails | Never sent: caught by the Mailpit test inbox at http://127.0.0.1:54324 | Sent by Supabase's email service |
 | Settings | `.env.local`, written by `npm run env:local` | Vercel environment variables |
 | Data | Throwaway; `npm run db:reset` wipes it | Eddie's real journal |
+| Database changes | Applied by `npm run db:start` / `db:reset` | Applied with `npx supabase db push` after a merge (see below) |
 
 Local Supabase is many services (database, sign-in, API gateway, admin screen, test inbox), each packaged as a container. OrbStack is the program that runs those containers on the Mac.
 
 ## Tests and CI
 
-- **Vitest** (`tests/`) checks server behaviour against a real local Supabase. AI and speech-to-text will be replaced with fakes (from ticket 10).
+- **Vitest** (`tests/`) checks server behaviour through the journal interface, against a real local Supabase. Each test signs in fresh users (`tests/support/users.ts`) and builds the journal with a fixed clock (`tests/support/journal.ts`). Fakes for the AI and speech-to-text services are in `tests/support/fakes.ts`.
+- **Privacy tests** (`tests/row-level-security.test.ts`) prove one user cannot see or change another's Entries, and check that every table in the database has row-level security switched on, so a future table without it fails CI.
 - **Playwright** (`e2e/`) drives the real app in a browser, on desktop Chrome and on iPhone WebKit. It signs in by reading the email from Mailpit.
 - Before any test runs, `tests/global-setup.ts` waits until local Supabase is sending our email template. Straight after starting, Supabase briefly still uses its default one.
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, with two jobs in parallel:
   - *Lint, types and build*: does the code compile and build?
-  - *Tests against local Supabase*: starts Supabase inside the job, then runs Vitest and Playwright (against a production build).
+  - *Tests against local Supabase*: starts Supabase inside the job (which applies every migration), lints the database, checks `database.types.ts` matches the migrations, then runs Vitest and Playwright (against a production build).
 
   If a run fails, the Playwright report is attached to it for 7 days. CI uses no secrets, because it never touches the hosted Supabase.
+
+## Changing the database
+
+1. Add a new file to `supabase/migrations/` (never edit one that has already been applied to the hosted project).
+2. `npm run db:reset` to rebuild the local database from all migrations, then `npm run db:types` to regenerate the types.
+3. Once the pull request is merged, apply it to the hosted project from your Mac: `npx supabase login` (once), `npx supabase link --project-ref pszvbfrdgddardtivwyg` (once), then `npx supabase db push`. It asks for the database password from the Supabase dashboard.

@@ -1,6 +1,4 @@
-// Writes .env.local with the LOCAL Supabase URL and publishable key, read from
-// `supabase status`. These local values are fixed development defaults, not
-// secrets. Production values are set in Vercel, never in a file in the repository.
+// Writes .env.local from `supabase status`. Local values only, not secrets; hosted ones live in Vercel.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -20,6 +18,7 @@ const managed = {
   NEXT_PUBLIC_SUPABASE_URL: url,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
   LOCAL_MAILPIT_URL: mailpitUrl ?? "http://127.0.0.1:54324",
+  LOCAL_DB_URL: status.DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
 };
 
 // Keep any other lines already in .env.local.

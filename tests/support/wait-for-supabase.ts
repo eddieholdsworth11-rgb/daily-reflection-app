@@ -2,10 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const MAILPIT_URL = process.env.LOCAL_MAILPIT_URL ?? "http://127.0.0.1:54324";
 
-// Waits until local Supabase sends sign-in emails with our template.
-// Straight after `supabase start`, the auth service can still be using its
-// default template, because it loads ours a few seconds later. Tests run
-// before then would read an email with no code in it.
+// Just after `supabase start`, auth briefly sends its default template, which has no code.
 export async function waitForSupabase(timeoutMs = 60_000) {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
