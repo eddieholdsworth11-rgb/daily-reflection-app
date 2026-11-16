@@ -147,9 +147,8 @@ test("the button shows the email is being sent", async ({ page }) => {
 
 test("a failed send shows Supabase's reason", async ({ page }) => {
   await page.goto("/sign-in");
-  // Bypass the browser's own email check to send an address Supabase rejects.
-  await page.getByLabel("Email").evaluate((input: HTMLInputElement) => (input.type = "text"));
-  await page.getByLabel("Email").fill("not-an-email@@");
+  // Passes the browser's email check, but the mail server refuses it.
+  await page.getByLabel("Email").fill("x..y@example.test");
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Could not send the email:" })).toBeVisible();
 });
