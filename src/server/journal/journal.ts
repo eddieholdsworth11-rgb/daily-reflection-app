@@ -29,14 +29,20 @@ export function createJournal({ entries, clock }: JournalDeps) {
       return { date, timezone, entry: await entries.findByDate(date), editable };
     },
 
-    // Creates the Day's Entry, or updates it if one exists.
+    // Creates the Day's Entry, or updates the version the caller last saw.
     async saveEntry(input: EntryInput): Promise<Entry> {
       assertDate(input.date);
       validateEntryInput(input);
       if (input.date !== today(input.timezone)) {
-        throw new JournalError("day_not_editable", "Only today's Entry can be saved.");
+        throw new JournalError("day_not_editable", "This Day has ended, so its Entry is read-only.");
       }
-      return entries.upsert(input);
+      const saved = input.expectedUpdatedAt
+        ? await entries.update(input, input.expectedUpdatedAt)
+        : await entries.create(input);
+      if (!saved) {
+        throw new JournalError("entry_changed", "This Entry was changed on another device since you opened it.");
+      }
+      return saved;
     },
   };
 }

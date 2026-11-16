@@ -18,25 +18,37 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       return data && toEntry(data);
     },
 
-    async upsert(input: EntryInput) {
-      // owner_id defaults to the signed-in user, so the conflict check is per owner.
+    async create(input) {
+      // owner_id defaults to the signed-in user.
       const { data, error } = await supabase
         .from("entries")
-        .upsert(
-          {
-            entry_date: input.date,
-            timezone: input.timezone,
-            ...input.scores,
-            raw_text: input.rawText,
-          },
-          { onConflict: "owner_id,entry_date" },
-        )
+        .insert({ entry_date: input.date, ...editableFields(input) })
         .select()
         .single();
+      if (error?.code === UNIQUE_VIOLATION) return null;
       if (error) throw new Error(`Could not save the Entry: ${error.message}`);
       return toEntry(data);
     },
+
+    async update(input, expectedUpdatedAt) {
+      // Matches nothing if the Entry was saved again since expectedUpdatedAt.
+      const { data, error } = await supabase
+        .from("entries")
+        .update(editableFields(input))
+        .eq("entry_date", input.date)
+        .eq("updated_at", expectedUpdatedAt)
+        .select()
+        .maybeSingle();
+      if (error) throw new Error(`Could not save the Entry: ${error.message}`);
+      return data && toEntry(data);
+    },
   };
+}
+
+const UNIQUE_VIOLATION = "23505";
+
+function editableFields(input: EntryInput) {
+  return { timezone: input.timezone, ...input.scores, raw_text: input.rawText };
 }
 
 function toEntry(row: EntryRow): Entry {

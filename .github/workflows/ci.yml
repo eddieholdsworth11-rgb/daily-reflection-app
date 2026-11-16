@@ -71,6 +71,11 @@ jobs:
 
       - name: Behaviour tests (Vitest)
         run: npm test
+      # The Day must come from the device's timezone, never the server's own.
+      - name: Behaviour tests with the server clock in UTC+14
+        run: npm test
+        env:
+          TZ: Pacific/Kiritimati
 
       - name: Install browsers
         run: npx playwright install --with-deps chromium webkit

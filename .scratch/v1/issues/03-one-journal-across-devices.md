@@ -4,11 +4,11 @@
 
 **Blocked by:** 02 (Typed Entry for today)
 
-**Status:** ready-for-agent
+**Status:** done (this PR)
 
-- [ ] Client sends its local date and IANA timezone with every call; the timezone is stored on the Entry
-- [ ] Opening the app on a second device shows the existing Entry for editing, never a blank duplicate (stories 21, 22)
-- [ ] Today's Entry is editable until local midnight (story 23)
-- [ ] An ended Day is read-only (story 24)
-- [ ] Tests: saves just before and just after local midnight land on different Days, across several timezones
-- [ ] Tests: an ended Day rejects edits
+- [x] Client sends its local date and IANA timezone with every call; the timezone is stored on the Entry
+- [x] Opening the app on a second device shows the existing Entry for editing, never a blank duplicate (stories 21, 22)
+- [x] Today's Entry is editable until local midnight (story 23)
+- [x] An ended Day is read-only (story 24)
+- [x] Tests: saves just before and just after local midnight land on different Days, across several timezones
+- [x] Tests: an ended Day rejects edits

@@ -5,19 +5,20 @@ type Props = {
   label: string;
   definition: string;
   value: number | null;
+  disabled?: boolean;
   onChange: (value: number | null) => void;
 };
 
 // A 1 to 10 slider that can also be left unset. The range input has no name,
 // so only the hidden input's value (empty when unset) is posted.
-export function ScoreSlider({ name, label, definition, value, onChange }: Props) {
+export function ScoreSlider({ name, label, definition, value, disabled, onChange }: Props) {
   const id = `score-${name}`;
   return (
     <div className="score" data-unset={value === null || undefined}>
       <div className="score-heading">
         <label htmlFor={id}>{label}</label>
         <output htmlFor={id}>{value ?? "Not set"}</output>
-        {value !== null && (
+        {value !== null && !disabled && (
           <button type="button" className="link" onClick={() => onChange(null)} aria-label={`Clear ${label}`}>
             Clear
           </button>
@@ -31,6 +32,7 @@ export function ScoreSlider({ name, label, definition, value, onChange }: Props)
         max={10}
         step={1}
         value={value ?? 5}
+        disabled={disabled}
         aria-describedby={`${id}-definition`}
         aria-valuetext={value === null ? "Not set" : String(value)}
         onChange={(e) => onChange(Number(e.currentTarget.value))}

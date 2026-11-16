@@ -21,6 +21,9 @@ export type EntryInput = {
   timezone: string;
   scores: Scores;
   rawText: string;
+  // updatedAt of the Entry this edit started from, or null if there was none.
+  // A mismatch means another device saved in between.
+  expectedUpdatedAt: string | null;
 };
 
 export type JournalErrorCode =
@@ -28,7 +31,8 @@ export type JournalErrorCode =
   | "invalid_score"
   | "invalid_date"
   | "invalid_timezone"
-  | "day_not_editable";
+  | "day_not_editable"
+  | "entry_changed";
 
 export class JournalError extends Error {
   constructor(

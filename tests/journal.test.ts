@@ -3,6 +3,7 @@ import { journalFor, noScores } from "./support/journal";
 import { signedInUser, type TestUser } from "./support/users";
 
 const today = { date: "2026-11-17", timezone: "UTC" };
+const newEntry = { ...today, expectedUpdatedAt: null };
 
 describe("today's Entry", () => {
   let user: TestUser;
@@ -19,7 +20,7 @@ describe("today's Entry", () => {
   it("saves text with Scores and returns it from getDay", async () => {
     const journal = journalFor(await signedInUser("both"));
     await journal.saveEntry({
-      ...today,
+      ...newEntry,
       scores: { happiness: 7, contentment: 6, productivity: 8 },
       rawText: "Good run this morning.",
     });
@@ -37,14 +38,14 @@ describe("today's Entry", () => {
 
   it("saves text only, leaving every Score empty rather than a default", async () => {
     const journal = journalFor(await signedInUser("text-only"));
-    await journal.saveEntry({ ...today, scores: noScores, rawText: "Just words tonight." });
+    await journal.saveEntry({ ...newEntry, scores: noScores, rawText: "Just words tonight." });
     const { entry } = await journal.getDay(today.date, today.timezone);
     expect(entry?.scores).toEqual(noScores);
   });
 
   it("saves Scores only, with no text", async () => {
     const journal = journalFor(await signedInUser("scores-only"));
-    await journal.saveEntry({ ...today, scores: { ...noScores, contentment: 4 }, rawText: "" });
+    await journal.saveEntry({ ...newEntry, scores: { ...noScores, contentment: 4 }, rawText: "" });
     const { entry } = await journal.getDay(today.date, today.timezone);
     expect(entry).toMatchObject({ scores: { ...noScores, contentment: 4 }, rawText: "" });
   });
@@ -52,15 +53,15 @@ describe("today's Entry", () => {
   it("stores the Raw text exactly as typed", async () => {
     const rawText = "  two spaces first\n\nthen a blank line, an emoji 🌙 and trailing space  ";
     const journal = journalFor(await signedInUser("exact"));
-    await journal.saveEntry({ ...today, scores: noScores, rawText });
+    await journal.saveEntry({ ...newEntry, scores: noScores, rawText });
     const { entry } = await journal.getDay(today.date, today.timezone);
     expect(entry?.rawText).toBe(rawText);
   });
 
   it("updates on a second save for the same Day instead of adding another Entry", async () => {
     const journal = journalFor(user);
-    const first = await journal.saveEntry({ ...today, scores: { ...noScores, happiness: 3 }, rawText: "First go." });
-    const second = await journal.saveEntry({ ...today, scores: { ...noScores, happiness: 9 }, rawText: "Second go." });
+    const first = await journal.saveEntry({ ...newEntry, scores: { ...noScores, happiness: 3 }, rawText: "First go." });
+    const second = await journal.saveEntry({ ...today, expectedUpdatedAt: first.updatedAt, scores: { ...noScores, happiness: 9 }, rawText: "Second go." });
 
     expect(second.id).toBe(first.id);
     const { entry } = await journal.getDay(today.date, today.timezone);
@@ -72,28 +73,28 @@ describe("today's Entry", () => {
 
   it("rejects an Entry with no text and no Scores", async () => {
     await expect(
-      journalFor(user).saveEntry({ ...today, scores: noScores, rawText: "   " }),
+      journalFor(user).saveEntry({ ...newEntry, scores: noScores, rawText: "   " }),
     ).rejects.toMatchObject({ code: "empty_entry" });
   });
 
   it("rejects Scores outside 1 to 10", async () => {
     for (const bad of [0, 11, 5.5]) {
       await expect(
-        journalFor(user).saveEntry({ ...today, scores: { ...noScores, happiness: bad }, rawText: "" }),
+        journalFor(user).saveEntry({ ...newEntry, scores: { ...noScores, happiness: bad }, rawText: "" }),
       ).rejects.toMatchObject({ code: "invalid_score" });
     }
   });
 
   it("only saves the current Day", async () => {
     await expect(
-      journalFor(user).saveEntry({ date: "2026-11-18", timezone: "UTC", scores: noScores, rawText: "Tomorrow?" }),
+      journalFor(user).saveEntry({ date: "2026-11-18", timezone: "UTC", expectedUpdatedAt: null, scores: noScores, rawText: "Tomorrow?" }),
     ).rejects.toMatchObject({ code: "day_not_editable" });
   });
 
   it("rejects a malformed date or unknown timezone", async () => {
     await expect(journalFor(user).getDay("2026-02-30", "UTC")).rejects.toMatchObject({ code: "invalid_date" });
     await expect(
-      journalFor(user).saveEntry({ date: today.date, timezone: "Mars/Olympus", scores: noScores, rawText: "Hi" }),
+      journalFor(user).saveEntry({ ...newEntry, timezone: "Mars/Olympus", scores: noScores, rawText: "Hi" }),
     ).rejects.toMatchObject({ code: "invalid_timezone" });
   });
 
