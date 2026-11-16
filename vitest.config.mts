@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -5,6 +6,9 @@ import { defineConfig } from "vitest/config";
 Object.assign(process.env, loadEnv("test", process.cwd(), ""));
 
 export default defineConfig({
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+  },
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",

@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done (PRs 1 to 3)
 
-- [ ] App is deployed at a public address over HTTPS
-- [ ] App installs to the iPhone home screen and opens full screen, with its own name and icon
-- [ ] App opens and works on the laptop browser
-- [ ] Magic-link sign-in works through Supabase authentication
-- [ ] Session persists: reopening the app the next day does not ask for sign-in (story F4, 36)
-- [ ] Signed-out visitors see only the sign-in screen
-- [ ] No analytics or tracking tools are included (story 40)
-- [ ] A local Supabase instance can be started for development and tests
+- [x] App is deployed at a public address over HTTPS
+- [x] App installs to the iPhone home screen and opens full screen, with its own name and icon
+- [x] App opens and works on the laptop browser
+- [x] Magic-link sign-in works through Supabase authentication
+- [x] Session persists: reopening the app the next day does not ask for sign-in (story F4, 36)
+- [x] Signed-out visitors see only the sign-in screen
+- [x] No analytics or tracking tools are included (story 40)
+- [x] A local Supabase instance can be started for development and tests
