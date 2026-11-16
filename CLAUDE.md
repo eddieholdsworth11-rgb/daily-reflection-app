@@ -46,9 +46,10 @@ npm run lint                 # ESLint
 npm run typecheck            # generate Next.js route types, then tsc
 npm run build                # production build
 npm run db:reset             # rebuild the local database from supabase/migrations
+npm run db:push:hosted       # apply merged migrations to the hosted Supabase (Eddie runs this)
 npm run db:types             # regenerate src/server/database.types.ts after changing a migration
 npm run db:stop              # stop local Supabase
 ```
 
 After changing `supabase/config.toml` or an email template, restart Supabase (`npm run db:stop && npm run db:start`).
-After a migration is merged, apply it to the hosted project with `npx supabase db push` (see `docs/ARCHITECTURE.md`, Changing the database).
+After a migration is merged, apply it to the hosted project with `npm run db:push:hosted` (plain `supabase db push` only targets local) (see `docs/ARCHITECTURE.md`, Changing the database).

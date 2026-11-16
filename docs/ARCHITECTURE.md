@@ -127,7 +127,7 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 | Sign-in emails | Never sent: caught by the Mailpit test inbox at http://127.0.0.1:54324 | Sent by Supabase's email service |
 | Settings | `.env.local`, written by `npm run env:local` | Vercel environment variables |
 | Data | Throwaway; `npm run db:reset` wipes it | Eddie's real journal |
-| Database changes | Applied by `npm run db:start` / `db:reset` | Applied with `npx supabase db push` after a merge (see below) |
+| Database changes | Applied by `npm run db:start` / `db:reset` | Applied with `npm run db:push:hosted` after a merge (see below) |
 
 Local Supabase is many services (database, sign-in, API gateway, admin screen, test inbox), each packaged as a container. OrbStack is the program that runs those containers on the Mac.
 
@@ -147,4 +147,4 @@ Local Supabase is many services (database, sign-in, API gateway, admin screen, t
 
 1. Add a new file to `supabase/migrations/` (never edit one that has already been applied to the hosted project).
 2. `npm run db:reset` to rebuild the local database from all migrations, then `npm run db:types` to regenerate the types.
-3. Once the pull request is merged, apply it to the hosted project from your Mac: `npx supabase login` (once), `npx supabase link --project-ref pszvbfrdgddardtivwyg` (once), then `npx supabase db push`. It asks for the database password from the Supabase dashboard.
+3. Once the pull request is merged, apply it to the hosted project from your Mac: `npx supabase login` (once), `npx supabase link --project-ref pszvbfrdgddardtivwyg` (once), then `npm run db:push:hosted`. Without `--remote` (which that command adds), `supabase db push` only updates the local database. To preview first: `npx supabase db push --remote --dry-run`.
