@@ -29,7 +29,8 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 | `src/app/manifest.ts`, `src/app/icons/` | What makes the app installable: its name, start screen, full-screen mode and icons. |
 | `src/proxy.ts` | Runs before every request. Refreshes the session and sends signed-out visitors to `/sign-in`. |
 | `src/app/_entry/` | Today's Entry screen: the form, the sliders and the server action Save calls. Folders starting with `_` are not web addresses. |
-| `src/app/_shared/` | Small pieces used by several screens, such as telling the server the device's timezone. |
+| `src/app/_shared/` | Small pieces used by several screens: telling the server the device's timezone, registering the service worker, formatting a Day. |
+| `public/sw.js` | The service worker: keeps the app's code and the last Entry screen on the device (see below). Files in `public/` are served as they are. |
 | `src/server/journal/` | The journal itself: the rules, the server interface and the database code. See below. |
 | `src/server/composition.ts` | Plugs the real services into the journal for each request. |
 | `src/server/database.types.ts` | TypeScript types for the database tables, generated from the migrations by `npm run db:types`. Never edited by hand. |
@@ -128,6 +129,29 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 - **Middleware is now called Proxy** (`src/proxy.ts`).
 - **Cache Components is on.** Screens are pre-built where possible so they open fast. Anything that depends on who is signed in is shown inside a `<Suspense>` block, which fills in once the server has checked the session.
 
+### Drafts, no signal, and opening fast
+
+```
+ Typing / sliding ──► draft in this device's storage (localStorage), one per user per Day
+                      written on every change, removed once that version is saved
+
+ Reopening ──► the form loads the saved Entry, then lays today's draft on top
+               ("Unsaved changes restored"). A draft for an ended Day is never put
+               into today's form; it's listed separately, to view or discard.
+
+ Save with no signal ──► Next.js's offline mode (experimental.useOffline in
+               next.config.ts) holds the Save and retries it when the connection
+               returns. Meanwhile the screen says it has not saved yet, and the
+               draft keeps the words safe even if the app is closed.
+```
+
+- **Saves are safe to repeat.** If the signal drops after the server saved but before the answer arrived, the retry would look like a conflict. The journal sees that the stored Entry already matches what was sent and treats it as saved.
+- **The service worker** (`public/sw.js`) is a small script the browser runs in the background, between the app and the network. It only runs in production builds.
+  - **The app's code** (`/_next/static/…`) and icons are served from the device after the first visit. Their file names change whenever the code changes, so a cached copy is never out of date.
+  - **The Entry screen** comes from the network when it answers within 3 seconds. Otherwise the last copy shown is used, and the draft is laid on top.
+  - **The cached copy is deleted** whenever the sign-in screen is shown, because it holds the signed-in person's Entry.
+- **What stays on the device:** unsaved drafts and the last Entry screen. Both are in the browser's own storage for this site, which other sites cannot read.
+
 ## Environments
 
 | | Local (your Mac) | Hosted |
@@ -145,6 +169,8 @@ Local Supabase is many services (database, sign-in, API gateway, admin screen, t
 
 - **Vitest** (`tests/`) checks server behaviour through the journal interface, against a real local Supabase. Each test signs in fresh users (`tests/support/users.ts`) and builds the journal with a fixed clock (`tests/support/journal.ts`). Fakes for the AI and speech-to-text services are in `tests/support/fakes.ts`.
 - **Day boundary tests** (`tests/day-boundary.test.ts`) save either side of midnight in six timezones, lock ended Days, and cover travel and two devices saving over each other. CI runs the server tests a second time with the server's own clock set to UTC+14, to catch code that uses the server's timezone instead of the device's.
+- **Draft and offline tests** (`e2e/drafts.spec.ts`) restore a draft after reloading, clear it after saving, keep an ended Day's draft aside, save with the browser's network switched off and then back on, and open the app fully offline (production builds only, so CI runs it; locally use `CI=true npm run test:e2e`).
+- **No flaky tests:** CI fails a run if a browser test only passed on its retry.
 - **Privacy tests** (`tests/row-level-security.test.ts`) prove one user cannot see or change another's Entries, and check that every table in the database has row-level security switched on, so a future table without it fails CI.
 - **Playwright** (`e2e/`) drives the real app in a browser, on desktop Chrome and on iPhone WebKit. It signs in by reading the email from Mailpit.
 - Before any test runs, `tests/global-setup.ts` waits until local Supabase is sending our email template. Straight after starting, Supabase briefly still uses its default one.

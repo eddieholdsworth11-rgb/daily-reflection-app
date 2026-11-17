@@ -38,9 +38,12 @@ test("a device opened earlier picks up the other's Entry when you come back to i
   await saveText(page, "Saved on the phone meanwhile.");
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
 
-  // What the browser fires when you switch back to the tab or app.
-  await laptop.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(laptop.getByLabel("How was your Day?")).toHaveValue("Saved on the phone meanwhile.");
+  // What the browser fires when you switch back to the tab or app. Repeated, because the
+  // page may still be loading its scripts the first time.
+  await expect(async () => {
+    await laptop.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await expect(laptop.getByLabel("How was your Day?")).toHaveValue("Saved on the phone meanwhile.", { timeout: 1_000 });
+  }).toPass();
   await laptop.context().close();
 });
 

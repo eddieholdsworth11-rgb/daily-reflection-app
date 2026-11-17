@@ -139,3 +139,19 @@ describe("two devices", () => {
     expect((await laptop.getDay("2026-11-17", "UTC")).entry?.rawText).toBe("v2");
   });
 });
+
+describe("retried saves", () => {
+  it("a save repeated after a dropped connection succeeds instead of reporting a conflict", async () => {
+    const journal = journalFor(await signedInUser("retry"));
+    const save = { date: "2026-11-17", timezone: "UTC", scores: { ...noScores, happiness: 5 }, rawText: "Sent twice." };
+
+    const first = await journal.saveEntry({ ...save, expectedUpdatedAt: null });
+    const repeatedNew = await journal.saveEntry({ ...save, expectedUpdatedAt: null });
+    expect(repeatedNew.id).toBe(first.id);
+
+    const edit = { ...save, rawText: "Edited, sent twice.", expectedUpdatedAt: first.updatedAt };
+    const edited = await journal.saveEntry(edit);
+    const repeatedEdit = await journal.saveEntry(edit);
+    expect(repeatedEdit).toMatchObject({ id: first.id, updatedAt: edited.updatedAt, rawText: "Edited, sent twice." });
+  });
+});
