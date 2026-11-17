@@ -14,7 +14,7 @@ describe("today's Entry", () => {
   it("starts as an empty, editable Day", async () => {
     const fresh = await signedInUser("empty-day");
     const day = await journalFor(fresh).getDay(today.date, today.timezone);
-    expect(day).toEqual({ ...today, entry: null, editable: true });
+    expect(day).toEqual({ ...today, entry: null, editable: true, backfillable: false });
   });
 
   it("saves text with Scores and returns it from getDay", async () => {

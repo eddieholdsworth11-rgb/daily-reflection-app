@@ -41,3 +41,10 @@ export function datesNewestFirst(from: string, to: string): string[] {
   for (let date = to; date >= from; date = addDays(date, -1)) dates.push(date);
   return dates;
 }
+
+export const BACKFILL_DAYS = 3;
+
+// One of the three Days before today. Whether it has an Entry is checked separately.
+export function isInBackfillWindow(date: string, today: string) {
+  return date < today && date >= addDays(today, -BACKFILL_DAYS);
+}

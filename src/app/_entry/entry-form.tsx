@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
 import { useActionState, useEffect, useState } from "react";
+import { isInBackfillWindow } from "@/server/journal/day";
 import { SCORE_NAMES } from "@/server/journal/entry";
 import { formatDay } from "../_shared/format-day";
 import { saveTodayEntry, type SavedValues, type SaveState } from "./actions";
@@ -18,6 +20,8 @@ const SCORES = [
 ] as const;
 
 type Props = {
+  // "today" locks at midnight; "backfill" is a one-off late Entry for a missed Day.
+  mode: "today" | "backfill";
   userId: string;
   date: string;
   timezone: string;
@@ -28,7 +32,7 @@ type Props = {
 
 const idle: SaveState = { status: "idle" };
 
-export function EntryForm({ userId, date, timezone, editable, initial }: Props) {
+export function EntryForm({ mode, userId, date, timezone, editable, initial }: Props) {
   const router = useRouter();
   const offline = useOffline();
   const [state, action, pending] = useActionState(saveTodayEntry, idle);
@@ -56,9 +60,14 @@ export function EntryForm({ userId, date, timezone, editable, initial }: Props) 
     },
   });
 
-  const dayEnded = useDayEnded(date, timezone);
+  const dayEnded = useDayEnded(date, timezone) && mode === "today";
   const locked = !editable || dayEnded || (state.status === "error" && state.code === "day_not_editable");
   const changedElsewhere = state.status === "error" && state.code === "entry_changed";
+
+  // A late Entry is saved once, then the page shows it as a read-only journal page.
+  useEffect(() => {
+    if (mode === "backfill" && state.status === "saved") router.refresh();
+  }, [mode, state.status, router]);
 
   // Coming back to the app picks up edits made on another device, unless there are unsaved ones here.
   useEffect(() => {
@@ -75,7 +84,7 @@ export function EntryForm({ userId, date, timezone, editable, initial }: Props) 
       <input type="hidden" name="timezone" value={timezone} />
       <input type="hidden" name="expectedUpdatedAt" value={base} />
 
-      {draft.leftOver.map((old) => (
+      {mode === "today" && draft.leftOver.map((old) => (
         <div key={old.date} className="notice" role="note">
           <p>
             An unsaved draft from {formatDay(old.date)} is kept on this device. That Day has ended, so it
@@ -85,6 +94,9 @@ export function EntryForm({ userId, date, timezone, editable, initial }: Props) 
             <summary>Show it</summary>
             <p className="draft-text">{old.rawText || "(no text, Scores only)"}</p>
           </details>
+          {isInBackfillWindow(old.date, date) && (
+            <Link href={`/history/${old.date}`}>Add it as a late Entry</Link>
+          )}
           <button type="button" className="link" onClick={() => draft.discard(old.date)}>
             Discard this draft
           </button>
@@ -115,8 +127,16 @@ export function EntryForm({ userId, date, timezone, editable, initial }: Props) 
 
       {locked ? (
         <>
-          <p role="alert">This Day ended at midnight, so its Entry is now read-only.</p>
-          <button type="button" onClick={() => router.refresh()}>Start today&apos;s Entry</button>
+          <p role="alert">
+            {mode === "today"
+              ? "This Day ended at midnight, so its Entry is now read-only."
+              : "This Day can no longer be backfilled."}
+          </p>
+          {mode === "today" ? (
+            <button type="button" onClick={() => router.refresh()}>Start today&apos;s Entry</button>
+          ) : (
+            <Link href="/">Go to today</Link>
+          )}
         </>
       ) : changedElsewhere ? (
         <>
@@ -146,7 +166,7 @@ export function EntryForm({ userId, date, timezone, editable, initial }: Props) 
           {draft.restored && !pending && <p className="muted">Unsaved changes restored. Tap Save to keep them.</p>}
           {state.status === "saved" && !unsaved && !pending && <p role="status" className="muted">Saved.</p>}
           <button type="submit" disabled={pending}>
-            {pending ? (offline ? "Waiting for signal…" : "Saving…") : "Save"}
+            {pending ? (offline ? "Waiting for signal…" : "Saving…") : mode === "today" ? "Save" : "Save late Entry"}
           </button>
         </>
       )}

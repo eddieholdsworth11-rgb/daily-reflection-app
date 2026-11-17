@@ -18,11 +18,11 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       return data && toEntry(data);
     },
 
-    async create(input) {
+    async create(input, { isLate }) {
       // owner_id defaults to the signed-in user.
       const { data, error } = await supabase
         .from("entries")
-        .insert({ entry_date: input.date, ...editableFields(input) })
+        .insert({ entry_date: input.date, is_late: isLate, ...editableFields(input) })
         .select()
         .single();
       if (error?.code === UNIQUE_VIOLATION) return null;
