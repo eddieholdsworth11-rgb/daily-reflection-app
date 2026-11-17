@@ -12,3 +12,8 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
   - 05 History and search, 06 Backfill, 07 Tags, 08 Export: yes.
   - 09 Nudges: no. It needs push keys entered by Eddie, a scheduled job on the hosted Supabase, and checking on his iPhone.
   - 10 to 13: no. They need Eddie to choose the AI and speech-to-text providers.
+- **Ticket 05, History and search: PR #8**, based on main.
+  - `/history` lists Days newest first, with gaps for missed Days. Search matches every word you type. Each Day opens as a journal page with a Journal version slot.
+  - 42 server tests and 60 browser runs pass locally.
+  - Design calls made without asking, all easy to change: the Today · History text bar at the top, the list layout, and Journal version shown above your words.
+- **Stacking.** Ticket 06 needs the History list from 05, and 07 and 08 build on both. So each next ticket branches from the one before: 06 from 05, 07 from 06, 08 from 07. **Merge them in order (#8 first).** After each squash merge, Claude moves the next branch onto main.
