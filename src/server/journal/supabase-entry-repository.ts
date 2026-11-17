@@ -88,13 +88,15 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       }
     },
 
-    async hasEntryBefore(date) {
-      const { count, error } = await supabase
+    async firstEntryDate() {
+      const { data, error } = await supabase
         .from("entries")
-        .select("id", { count: "exact", head: true })
-        .lt("entry_date", date);
-      if (error) throw new Error(`Could not check for earlier Entries: ${error.message}`);
-      return (count ?? 0) > 0;
+        .select("entry_date")
+        .order("entry_date", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(`Could not find the first Entry: ${error.message}`);
+      return data?.entry_date ?? null;
     },
   };
 }

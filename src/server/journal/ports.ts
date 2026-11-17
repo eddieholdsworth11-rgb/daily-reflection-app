@@ -14,7 +14,8 @@ export interface EntryRepository {
   update(input: EntryInput, expectedUpdatedAt: string): Promise<Entry | null>;
   // Newest first. Every word must appear in the Raw text, ignoring case.
   listBetween(from: string, to: string, words: string[]): Promise<Entry[]>;
-  hasEntryBefore(date: string): Promise<boolean>;
+  // The date of the user's earliest Entry, or null before their first.
+  firstEntryDate(): Promise<string | null>;
   // Every Entry the user has, oldest first.
   listAll(): Promise<Entry[]>;
   // Makes the Entry's Tags exactly these, recording new ones as added manually.

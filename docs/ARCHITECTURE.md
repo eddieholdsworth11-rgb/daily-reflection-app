@@ -28,7 +28,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 | `src/app/auth/confirm/route.ts` | Where the link in the sign-in email lands. |
 | `src/app/manifest.ts`, `src/app/icons/` | What makes the app installable: its name, start screen, full-screen mode and icons. |
 | `src/proxy.ts` | Runs before every request. Refreshes the session and sends signed-out visitors to `/sign-in`. |
-| `src/app/history/` | The History list (`page.tsx`, at `/history`) and each Day's journal page (`[date]/page.tsx`, at `/history/2026-11-17`). The square brackets mean "any value here". |
+| `src/app/history/` | The History calendar (`page.tsx`, at `/history`; date maths in `calendar.ts`) and each Day's journal page (`[date]/page.tsx`, at `/history/2026-11-17`). The square brackets mean "any value here". |
 | `src/app/settings/` | The Settings screen (`/settings`): managing Tags now, the export download from ticket 08. |
 | `src/app/_entry/` | Today's Entry screen: the form, the sliders and the server action Save calls. Folders starting with `_` are not web addresses. |
 | `src/app/_shared/` | Small pieces used by several screens: telling the server the device's timezone, registering the service worker, formatting a Day. |
@@ -157,10 +157,18 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 
 ### History and search
 
-- `listDays(range, timezone, searchText)` returns Days newest first, never past today.
-- Without search, every Day in the range comes back, and a Day with no Entry is a gap (`entry: null`). The list asks for 30 Days at a time; **Show earlier Days** asks for the 30 before, and only appears if an Entry exists further back.
+- `listDays(range, timezone, searchText)` returns Days newest first, never past today, plus `firstEntryDate` (the earliest Entry in the whole journal).
+- Without search, every Day in the range comes back, and a Day with no Entry is a gap (`entry: null`). At most 366 Days at a time, which fits a year.
 - With search, it returns only the Days whose Raw text contains every word typed, ignoring case, across the whole journal. `%` and `_` are matched literally.
-- The search box is a plain form (`/history?q=…`), so it works before the page's scripts load.
+- History is a calendar with three views, chosen in the address: `/history?view=week|month|year&date=2026-11-17`. Month is the default. Each view asks `listDays` for exactly its week (Monday to Sunday), month or year.
+- `calendar.ts` holds the date maths and nothing else, so it is unit-tested without a browser (`tests/calendar.test.ts`). `dayState` gives every Day one of five states, which the screen styles:
+  - **entry**: has an Entry (filled, accent colour). Tapping opens the journal page.
+  - **open**: today, not written yet. Tapping goes to the Entry screen.
+  - **backfillable**: missed, but still inside the three-Day window (dashed ring). Tapping opens the late-Entry form.
+  - **missed**: no Entry, between the first Entry and today (plain ring).
+  - **inactive**: before the first Entry, or still to come (grey).
+- The arrows step a whole week, month or year. Back only shows while there is something earlier (an Entry, or a Day that can still be backfilled); forward stops at today.
+- Searching hides the calendar and lists the matching Days instead; **Clear search** brings it back. The search box is a plain form (`/history?q=…`), so it works before the page's scripts load.
 - The journal page shows the Journal version above "Your words" (the Raw text). Until AI cleanup (ticket 11) writes one, it says it hasn't been written yet.
 
 ### Backfill

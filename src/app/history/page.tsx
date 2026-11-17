@@ -1,15 +1,27 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { journalForRequest, requestTimezone } from "@/server/composition";
-import { addDays, assertDate } from "@/server/journal/day";
-import { formatDay } from "../_shared/format-day";
+import { addDays, isInBackfillWindow } from "@/server/journal/day";
+import type { ListedDay } from "@/server/journal/journal";
 import { Nav } from "../_shared/nav";
-import { ScoresLine } from "../_shared/scores-line";
-import { TagsLine } from "../_shared/tags-line";
+import {
+  dayState,
+  isDate,
+  monthName,
+  parseView,
+  shiftedDate,
+  viewRange,
+  viewTitle,
+  VIEWS,
+  type CalendarView,
+} from "./calendar";
+import { DayCard } from "./day-card";
+import { MonthGrid } from "./month-grid";
 
-const DAYS_PER_PAGE = 30;
 // Search looks through the whole journal.
 const JOURNAL_START = "2000-01-01";
+
+const VIEW_LABELS: Record<CalendarView, string> = { week: "Week", month: "Month", year: "Year" };
 
 export default function HistoryPage({ searchParams }: PageProps<"/history">) {
   return (
@@ -17,21 +29,20 @@ export default function HistoryPage({ searchParams }: PageProps<"/history">) {
       <Nav current="/history" />
       <h1>History</h1>
       <Suspense fallback={<p className="muted">Loading…</p>}>
-        <DayList searchParams={searchParams} />
+        <History searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function DayList({ searchParams }: Pick<PageProps<"/history">, "searchParams">) {
+async function History({ searchParams }: Pick<PageProps<"/history">, "searchParams">) {
   const params = await searchParams;
   const search = typeof params.q === "string" ? params.q.trim() : "";
+  const view = parseView(params.view);
   const timezone = await requestTimezone();
   const journal = await journalForRequest();
   const today = journal.today(timezone);
-  const until = isDate(params.until) ? params.until : today;
-  const from = search ? JOURNAL_START : addDays(until, -(DAYS_PER_PAGE - 1));
-  const { days, hasEarlier } = await journal.listDays({ from, to: until }, timezone, search);
+  const date = isDate(params.date) ? params.date : today;
 
   return (
     <>
@@ -42,55 +53,130 @@ async function DayList({ searchParams }: Pick<PageProps<"/history">, "searchPara
         </label>
         <button type="submit" className="secondary">Search</button>
       </form>
-
-      {search && (
-        <p className="muted">
-          {days.length === 0 ? "No Entries match" : `${days.length} matching ${days.length === 1 ? "Day" : "Days"}`} for
-          &ldquo;{search}&rdquo;. <Link href="/history">Clear search</Link>
-        </p>
-      )}
-
-      <ol className="day-list">
-        {days.map(({ date, entry, backfillable }) => (
-          <li key={date}>
-            {entry ? (
-              <Link href={`/history/${date}`} className="day-row">
-                <span className="day-date">
-                  {formatDay(date)}
-                  {entry.isLate && <span className="late"> · Late</span>}
-                </span>
-                <ScoresLine scores={entry.scores} />
-                {entry.tags.length > 0 && <TagsLine tags={entry.tags} />}
-                {entry.rawText && <span className="day-preview">{entry.rawText}</span>}
-              </Link>
-            ) : (
-              <div className="day-row gap">
-                <span className="day-date">{formatDay(date)}</span>
-                {backfillable ? (
-                  <Link href={`/history/${date}`}>Add a late Entry</Link>
-                ) : (
-                  <span className="muted">No Entry</span>
-                )}
-              </div>
-            )}
-          </li>
-        ))}
-      </ol>
-
-      {!search && hasEarlier && (
-        <Link href={`/history?until=${addDays(from, -1)}`} className="more">
-          Show earlier Days
-        </Link>
+      {search ? (
+        <SearchResults search={search} days={(await journal.listDays({ from: JOURNAL_START, to: today }, timezone, search)).days} />
+      ) : (
+        <Calendar view={view} date={date} today={today} {...await journal.listDays(viewRange(view, date), timezone)} />
       )}
     </>
   );
 }
 
-function isDate(value: unknown): value is string {
-  try {
-    assertDate(String(value));
-    return true;
-  } catch {
-    return false;
-  }
+function SearchResults({ search, days }: { search: string; days: ListedDay[] }) {
+  return (
+    <>
+      <p className="muted">
+        {days.length === 0 ? "No Entries match" : `${days.length} matching ${days.length === 1 ? "Day" : "Days"}`} for
+        &ldquo;{search}&rdquo;. <Link href="/history">Clear search</Link>
+      </p>
+      <ol className="day-list">
+        {days.map(({ date, entry }) => (
+          <li key={date}>
+            <DayCard date={date} entry={entry} state="entry" />
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function Calendar({
+  view,
+  date,
+  today,
+  days,
+  hasEarlier,
+  firstEntryDate,
+}: {
+  view: CalendarView;
+  date: string;
+  today: string;
+  days: ListedDay[];
+  hasEarlier: boolean;
+  firstEntryDate: string | null;
+}) {
+  const range = viewRange(view, date);
+  const byDate = new Map(days.map((day) => [day.date, day]));
+  const stateOf = (day: string) => {
+    const listed = byDate.get(day);
+    return dayState(day, { today, firstEntryDate, hasEntry: Boolean(listed?.entry), backfillable: Boolean(listed?.backfillable) });
+  };
+  const lateDates = new Set(days.filter((day) => day.entry?.isLate).map((day) => day.date));
+  const entryCount = days.filter((day) => day.entry).length;
+  // Going back is only useful while there is something to see: an earlier Entry, or a Day that can still be backfilled.
+  const canGoBack = hasEarlier || isInBackfillWindow(addDays(range.from, -1), today);
+  const canGoForward = range.to < today;
+  const link = (toView: CalendarView, toDate: string) => `/history?view=${toView}&date=${toDate}`;
+
+  return (
+    <section className="calendar" aria-label="Calendar">
+      <nav className="view-switch" aria-label="Calendar view">
+        {VIEWS.map((option) => (
+          <Link key={option} href={link(option, date)} aria-current={option === view ? "page" : undefined}>
+            {VIEW_LABELS[option]}
+          </Link>
+        ))}
+      </nav>
+
+      <div className="cal-header">
+        <StepLink enabled={canGoBack} href={link(view, shiftedDate(view, date, -1))} label={`Previous ${view}`} arrow="‹" />
+        <div className="cal-title">
+          <h2>{viewTitle(view, range)}</h2>
+          <span className="muted">{entryCount === 1 ? "1 Entry" : `${entryCount} Entries`}</span>
+        </div>
+        <StepLink enabled={canGoForward} href={link(view, shiftedDate(view, date, 1))} label={`Next ${view}`} arrow="›" />
+      </div>
+
+      {view === "week" && (
+        <ol className="day-list">
+          {Array.from({ length: 7 }, (_, i) => addDays(range.from, i)).map((day) => (
+            <li key={day}>
+              <DayCard date={day} entry={byDate.get(day)?.entry ?? null} state={stateOf(day)} />
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {view === "month" && <MonthGrid month={range.from} today={today} stateOf={stateOf} lateDates={lateDates} />}
+
+      {view === "year" && (
+        <div className="year-grid">
+          {Array.from({ length: 12 }, (_, i) => `${range.from.slice(0, 4)}-${String(i + 1).padStart(2, "0")}-01`).map((month) => (
+            <div key={month} className="year-month">
+              <Link href={link("month", month)} className="year-month-name">
+                {monthName(month)}
+              </Link>
+              <MonthGrid month={month} today={today} stateOf={stateOf} lateDates={lateDates} compact />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {firstEntryDate === null && <p className="muted">Your Days will light up here once you save your first Entry.</p>}
+
+      <ul className="cal-legend" aria-label="Key">
+        <li>
+          <span className="cal-day entry" aria-hidden /> Entry
+        </li>
+        <li>
+          <span className="cal-day missed" aria-hidden /> No Entry
+        </li>
+        <li>
+          <span className="cal-day backfillable" aria-hidden /> Can add late
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function StepLink({ enabled, href, label, arrow }: { enabled: boolean; href: string; label: string; arrow: string }) {
+  return enabled ? (
+    <Link href={href} className="cal-step" aria-label={label}>
+      {arrow}
+    </Link>
+  ) : (
+    <span className="cal-step" aria-hidden>
+      {arrow}
+    </span>
+  );
 }
