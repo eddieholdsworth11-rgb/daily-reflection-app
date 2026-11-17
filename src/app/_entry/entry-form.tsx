@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useOffline } from "next/offline";
 import { useActionState, useEffect, useState } from "react";
 import { isInBackfillWindow } from "@/server/journal/day";
-import { SCORE_NAMES } from "@/server/journal/entry";
+import { SCORE_NAMES, type Tag } from "@/server/journal/entry";
 import { formatDay } from "../_shared/format-day";
 import { saveTodayEntry, type SavedValues, type SaveState } from "./actions";
 import { ScoreSlider } from "./score-slider";
+import { TagChips } from "./tag-chips";
 import { useDayEnded } from "./use-day-ended";
 import { useDraft } from "./use-draft";
 
@@ -26,36 +27,44 @@ type Props = {
   date: string;
   timezone: string;
   editable: boolean;
+  // Active Tags, shown as chips.
+  tagOptions: Tag[];
   // What the database holds for this Day; updatedAt is "" when there is no Entry yet.
   initial: SavedValues;
 };
 
 const idle: SaveState = { status: "idle" };
 
-export function EntryForm({ mode, userId, date, timezone, editable, initial }: Props) {
+export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, initial }: Props) {
   const router = useRouter();
   const offline = useOffline();
   const [state, action, pending] = useActionState(saveTodayEntry, idle);
   const [rawText, setRawText] = useState(initial.rawText);
   const [scores, setScores] = useState(initial.scores);
+  const [tagIds, setTagIds] = useState(initial.tagIds);
   // A restored draft keeps the version it was edited from, so a newer save elsewhere is noticed.
   const [draftBase, setDraftBase] = useState<string | null>(null);
 
   const lastSaved = state.status === "saved" ? state.saved : initial;
   const base = state.status === "saved" ? state.saved.updatedAt : (draftBase ?? initial.updatedAt);
   const unsaved =
-    rawText !== lastSaved.rawText || SCORE_NAMES.some((name) => scores[name] !== lastSaved.scores[name]);
+    rawText !== lastSaved.rawText ||
+    SCORE_NAMES.some((name) => scores[name] !== lastSaved.scores[name]) ||
+    !sameIds(tagIds, lastSaved.tagIds);
 
   const draft = useDraft({
     userId,
     date,
     rawText,
     scores,
+    tagIds,
     base,
     unsaved,
     restore: (saved) => {
       setRawText(saved.rawText);
       setScores(saved.scores);
+      // Drop any Tag retired since the draft was written.
+      setTagIds(saved.tagIds.filter((id) => tagOptions.some((tag) => tag.id === id)));
       setDraftBase(saved.basedOn);
     },
   });
@@ -124,6 +133,7 @@ export function EntryForm({ mode, userId, date, timezone, editable, initial }: P
           onChange={(value) => setScores((current) => ({ ...current, [name]: value }))}
         />
       ))}
+      <TagChips options={tagOptions} selected={tagIds} disabled={locked} onChange={setTagIds} />
 
       {locked ? (
         <>
@@ -172,4 +182,8 @@ export function EntryForm({ mode, userId, date, timezone, editable, initial }: P
       )}
     </form>
   );
+}
+
+function sameIds(a: string[], b: string[]) {
+  return a.length === b.length && a.every((id) => b.includes(id));
 }

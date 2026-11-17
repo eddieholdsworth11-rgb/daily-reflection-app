@@ -6,7 +6,7 @@ import { journalFor, noScores } from "./support/journal";
 import { signedInUser, type TestUser } from "./support/users";
 
 const today = { date: "2026-11-17", timezone: "UTC" };
-const newEntry = { ...today, expectedUpdatedAt: null };
+const newEntry = { ...today, tagIds: [], expectedUpdatedAt: null };
 
 describe("each user's Entries are private to them", () => {
   let owner: TestUser;

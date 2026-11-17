@@ -5,6 +5,7 @@ import { addDays, assertDate } from "@/server/journal/day";
 import { formatDay } from "../_shared/format-day";
 import { Nav } from "../_shared/nav";
 import { ScoresLine } from "../_shared/scores-line";
+import { TagsLine } from "../_shared/tags-line";
 
 const DAYS_PER_PAGE = 30;
 // Search looks through the whole journal.
@@ -59,6 +60,7 @@ async function DayList({ searchParams }: Pick<PageProps<"/history">, "searchPara
                   {entry.isLate && <span className="late"> · Late</span>}
                 </span>
                 <ScoresLine scores={entry.scores} />
+                {entry.tags.length > 0 && <TagsLine tags={entry.tags} />}
                 {entry.rawText && <span className="day-preview">{entry.rawText}</span>}
               </Link>
             ) : (

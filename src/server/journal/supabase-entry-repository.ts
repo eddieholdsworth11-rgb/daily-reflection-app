@@ -3,7 +3,12 @@ import type { Database } from "../database.types";
 import type { Entry, EntryInput } from "./entry";
 import type { EntryRepository } from "./ports";
 
-type EntryRow = Database["public"]["Tables"]["entries"]["Row"];
+// Each Entry comes with its Tags, through the entry_tags table.
+const WITH_TAGS = "*, entry_tags(tags(id, name, is_retired, position))";
+
+type EntryRow = Database["public"]["Tables"]["entries"]["Row"] & {
+  entry_tags: { tags: { id: string; name: string; is_retired: boolean; position: number } | null }[];
+};
 
 // Expects a client signed in as the user, so row-level security applies.
 export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>): EntryRepository {
@@ -11,7 +16,7 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
     async findByDate(date) {
       const { data, error } = await supabase
         .from("entries")
-        .select()
+        .select(WITH_TAGS)
         .eq("entry_date", date)
         .maybeSingle();
       if (error) throw new Error(`Could not load the Entry: ${error.message}`);
@@ -23,7 +28,7 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       const { data, error } = await supabase
         .from("entries")
         .insert({ entry_date: input.date, is_late: isLate, ...editableFields(input) })
-        .select()
+        .select(WITH_TAGS)
         .single();
       if (error?.code === UNIQUE_VIOLATION) return null;
       if (error) throw new Error(`Could not save the Entry: ${error.message}`);
@@ -37,7 +42,7 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
         .update(editableFields(input))
         .eq("entry_date", input.date)
         .eq("updated_at", expectedUpdatedAt)
-        .select()
+        .select(WITH_TAGS)
         .maybeSingle();
       if (error) throw new Error(`Could not save the Entry: ${error.message}`);
       return data && toEntry(data);
@@ -46,7 +51,7 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
     async listBetween(from, to, words) {
       let query = supabase
         .from("entries")
-        .select()
+        .select(WITH_TAGS)
         .gte("entry_date", from)
         .lte("entry_date", to)
         .order("entry_date", { ascending: false });
@@ -54,6 +59,29 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       const { data, error } = await query;
       if (error) throw new Error(`Could not list Entries: ${error.message}`);
       return data.map(toEntry);
+    },
+
+    async setTags(entryId, tagIds) {
+      const { data: current, error: readError } = await supabase
+        .from("entry_tags")
+        .select("tag_id")
+        .eq("entry_id", entryId);
+      if (readError) throw new Error(`Could not load the Entry's Tags: ${readError.message}`);
+
+      const have = new Set(current.map((row) => row.tag_id));
+      const removed = [...have].filter((id) => !tagIds.includes(id));
+      const added = tagIds.filter((id) => !have.has(id));
+
+      if (removed.length) {
+        const { error } = await supabase.from("entry_tags").delete().eq("entry_id", entryId).in("tag_id", removed);
+        if (error) throw new Error(`Could not remove Tags: ${error.message}`);
+      }
+      if (added.length) {
+        const { error } = await supabase
+          .from("entry_tags")
+          .insert(added.map((tag_id) => ({ entry_id: entryId, tag_id, source: "manual" })));
+        if (error) throw new Error(`Could not add Tags: ${error.message}`);
+      }
     },
 
     async hasEntryBefore(date) {
@@ -91,6 +119,10 @@ function toEntry(row: EntryRow): Entry {
     rawText: row.raw_text,
     journalVersion: row.journal_version,
     isLate: row.is_late,
+    tags: row.entry_tags
+      .flatMap(({ tags }) => (tags ? [tags] : []))
+      .sort((a, b) => a.position - b.position)
+      .map(({ id, name, is_retired }) => ({ id, name, isRetired: is_retired })),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

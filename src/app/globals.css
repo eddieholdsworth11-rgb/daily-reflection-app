@@ -265,3 +265,73 @@ h2 {
   font-weight: 400;
   font-size: 0.875rem;
 }
+
+.tags {
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tags legend {
+  margin-bottom: 0.5rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Tall enough to tap with a thumb. */
+.chip {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.tags-line {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+h3 {
+  font-size: 0.875rem;
+}
+
+.tag-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tag-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.tag-rename {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.tag-rename input {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.tag-row button.link {
+  font-size: 0.875rem;
+}
