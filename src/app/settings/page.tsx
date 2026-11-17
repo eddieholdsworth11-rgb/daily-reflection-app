@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { journalForRequest } from "@/server/composition";
 import { Nav } from "../_shared/nav";
+import { Reminders } from "./reminders";
 import { TagSettings } from "./tag-settings";
 
 export default function SettingsPage() {
@@ -10,6 +11,7 @@ export default function SettingsPage() {
       <Nav current="/settings" />
       <h1>Settings</h1>
       <Suspense fallback={<p className="muted">Loading…</p>}>
+        <ReminderSettings />
         <Tags />
       </Suspense>
       <section className="stack" aria-labelledby="export-heading">
@@ -24,6 +26,13 @@ export default function SettingsPage() {
       </section>
     </main>
   );
+}
+
+async function ReminderSettings() {
+  const journal = await journalForRequest();
+  // Null until the push keys are set, which needs a redeploy on Vercel.
+  const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null;
+  return <Reminders settings={await journal.nudgeSettings()} vapidPublicKey={vapidPublicKey} />;
 }
 
 async function Tags() {

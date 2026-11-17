@@ -1,7 +1,8 @@
 import { journalToCsv } from "./csv";
-import { addDays, assertDate, datesNewestFirst, isInBackfillWindow, localDate } from "./day";
+import { addDays, assertDate, assertTimezone, datesNewestFirst, isInBackfillWindow, localDate } from "./day";
 import { JournalError, normaliseTagName, SCORE_NAMES, validateEntryInput, type Entry, type EntryInput, type Tag } from "./entry";
-import type { Clock, EntryRepository, TagRepository } from "./ports";
+import { DEFAULT_NUDGE_SETTINGS, isReminderTime, type NudgeSettings } from "./nudge";
+import type { Clock, EntryRepository, NudgeSettingsRepository, PushDevice, TagRepository } from "./ports";
 
 export type Day = {
   date: string;
@@ -31,11 +32,12 @@ const MAX_LISTED_DAYS = 366;
 export type JournalDeps = {
   entries: EntryRepository;
   tags: TagRepository;
+  nudgeSettings: NudgeSettingsRepository;
   clock: Clock;
 };
 
 // The single server interface from docs/SPEC.md. Screens and tests both go through it.
-export function createJournal({ entries, tags, clock }: JournalDeps) {
+export function createJournal({ entries, tags, nudgeSettings, clock }: JournalDeps) {
   function today(timezone: string) {
     return localDate(clock.now(), timezone);
   }
@@ -140,6 +142,34 @@ export function createJournal({ entries, tags, clock }: JournalDeps) {
 
     async restoreTag(id: string) {
       await tags.setRetired(id, false);
+    },
+
+    async nudgeSettings(): Promise<NudgeSettings> {
+      return (await nudgeSettings.get()) ?? DEFAULT_NUDGE_SETTINGS;
+    },
+
+    async saveNudgeSettings(settings: NudgeSettings) {
+      if (!isReminderTime(settings.reminderTime)) {
+        throw new JournalError("invalid_reminder_time", "Choose a reminder time, such as 21:00.");
+      }
+      await nudgeSettings.save(settings);
+    },
+
+    // A device that allowed notifications. Its timezone also decides when nudges arrive.
+    async registerDevice(device: PushDevice, timezone: string) {
+      assertTimezone(timezone);
+      if (!device.endpoint.startsWith("https://") || !device.p256dh || !device.auth) {
+        throw new JournalError("invalid_device", "This device's notification details are incomplete.");
+      }
+      await nudgeSettings.addDevice(device, timezone);
+    },
+
+    async forgetDevice(endpoint: string) {
+      await nudgeSettings.removeDevice(endpoint);
+    },
+
+    async devices(): Promise<PushDevice[]> {
+      return nudgeSettings.devices();
     },
   };
 

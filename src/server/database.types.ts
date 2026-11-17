@@ -63,6 +63,48 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"nudge_settings": {
+                  Row: {
+                    "owner_id": string,"reminder_time": string,"repeat_nudges": boolean,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "owner_id"?: string,"reminder_time"?: string,"repeat_nudges"?: boolean,"updated_at"?: string
+                  }
+                  Update: {
+                    "owner_id"?: string,"reminder_time"?: string,"repeat_nudges"?: boolean,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"nudges_sent": {
+                  Row: {
+                    "nudge_date": string,"owner_id": string,"sent_at": string,"slot": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "nudge_date": string,"owner_id": string,"sent_at"?: string,"slot": string
+                  }
+                  Update: {
+                    "nudge_date"?: string,"owner_id"?: string,"sent_at"?: string,"slot"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"owner_id": string,"p256dh": string,"timezone": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"owner_id"?: string,"p256dh": string,"timezone": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"owner_id"?: string,"p256dh"?: string,"timezone"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"tags": {
                   Row: {
                     "created_at": string,"id": string,"is_retired": boolean,"name": string,"owner_id": string,"position": number

@@ -67,3 +67,11 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
 - Eddie ran `npm run db:push:hosted` for Tags (from the 07 branch; on main it had nothing to push yet).
 - One CI run on main failed while starting the test database on GitHub's machine (a port already taken there). Re-ran it and it passed; no code change.
 - Bug from Eddie: in the installed iPhone app, **Download my journal** opened the CSV full-screen with no way back. Fixed in the export page PR (ticket 16 is the full phone-friendly export, not started).
+
+## 18 November 2026, overnight: ticket 09 (nightly nudges)
+- Merged before this: #14 (Export page with a Back link). Export through the share sheet (ticket 16) is parked: not needed for the MVP.
+- Built ticket 09 on branch `09-nightly-nudges`, in its own PR. The spec already chose the scheduler: Supabase's own, every 5 minutes, calling the app at `/api/nudges` with a shared secret.
+- New library: `web-push` 3.6.7, which formats and signs push messages. It is a library, not a service; messages go through each browser's own push service, as all web notifications do. Version 4.0.0 was only 11 days old, so I didn't use it yet.
+- **Needs Eddie:** the hosted setup (keys into Vercel, two lines in the Supabase SQL editor) and the iPhone check. Steps are in `docs/ARCHITECTURE.md` under "Setting up nudges on the hosted app". Until then the live app shows "Reminders are not set up on the server yet." and nothing breaks.
+- Decision made without asking: a **Send a test reminder** button in Settings, so the iPhone check doesn't mean waiting until 9pm. It is easy to remove later.
+- Test note: headless Chrome always reports notifications as blocked, so the **Turn on** button is checked by hand, not in CI.
