@@ -17,3 +17,8 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
   - 42 server tests and 60 browser runs pass locally.
   - Design calls made without asking, all easy to change: the Today · History text bar at the top, the list layout, and Journal version shown above your words.
 - **Stacking.** Ticket 06 needs the History list from 05, and 07 and 08 build on both. So each next ticket branches from the one before: 06 from 05, 07 from 06, 08 from 07. **Merge them in order (#8 first).** After each squash merge, Claude moves the next branch onto main.
+- **Ticket 06, Backfill: PR #9**, stacked on #8.
+  - History gaps one to three Days back offer **Add a late Entry**. It saves once, marked late, then turns read-only.
+  - A draft left over from one of those Days can be rescued as a late Entry.
+  - 50 server tests and 64 browser runs pass.
+  - Two older tests that assumed "no backfill yet" were updated.
