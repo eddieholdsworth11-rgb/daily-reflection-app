@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { journalForRequest } from "@/server/composition";
 import { Nav } from "../_shared/nav";
@@ -17,10 +18,9 @@ export default function SettingsPage() {
           Your whole journal as a spreadsheet file (CSV): one row per Day, with your words, Scores, late flag and a
           column for each Tag.
         </p>
-        {/* A plain link, so the browser handles the download. */}
-        <a href="/settings/export" className="button" download>
+        <Link href="/settings/export" className="button">
           Download my journal
-        </a>
+        </Link>
       </section>
     </main>
   );

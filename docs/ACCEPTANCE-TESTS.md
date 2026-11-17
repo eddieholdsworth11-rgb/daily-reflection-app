@@ -41,12 +41,9 @@ Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a
 - [ ] Leave an unsaved draft one evening and open the app the next day: today's form is blank, and a note says the draft from yesterday is kept on this device. **Show it** displays it, and **Discard this draft** removes it.
 - [ ] The app opens quickly on the phone after the first visit (no long blank screen).
 
-## 05: History and search (after PR #8)
-- [ ] **History** in the top bar lists Days newest first. Today shows its Scores, Tags and the first lines of text.
-- [ ] Days you missed show as "No Entry" (or **Add a late Entry** for the last three).
+## 05: History and search (now the calendar from ticket 14)
 - [ ] Tap a Day: its journal page shows your words exactly as typed, with a Journal version section above them (empty until AI cleanup).
-- [ ] Search for a word you wrote: only matching Days appear. Search for nonsense: "No Entries match". **Clear search** brings back the full list.
-- [ ] After a month or more of Entries, **Show earlier Days** at the bottom goes further back.
+- [ ] Search for a word you wrote: the calendar disappears and only matching Days appear. Search for nonsense: "No Entries match". **Clear search** brings the calendar back.
 
 ## 06: Backfill (after PR #9)
 - [ ] Skip a night. Next day in History, that Day shows **Add a late Entry**. Add one: it saves, shows **Added late**, and can't be edited.
@@ -62,5 +59,16 @@ Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a
 - [ ] Adding a Tag with a name you already have says "You already have a Tag with that name."
 
 ## 08: Export (after PR #11)
-- [ ] **Settings → Download my journal** downloads `daily-reflection-<date>.csv`.
+- [ ] **On the laptop:** Settings → **Download my journal** → **Download CSV file** downloads `daily-reflection-<date>.csv`.
 - [ ] Open it in Numbers or Excel: one row per Day, oldest first; your words intact (commas, quotes, line breaks, emoji); empty cells for unset Scores; `is_late` 1 on backfilled Days; a `tag: …` column per Tag with 1 or 0, including retired ones.
+
+## 14: History calendar (after PR #13)
+- [ ] **History** opens on this month, weeks starting Monday. Days with an Entry are filled circles; tapping one opens its journal page.
+- [ ] Missed Days in the last three have dashed rings; tapping one opens the late-Entry form. Older missed Days (after your first Entry) have plain rings. Days before your first Entry, and Days still to come, are grey.
+- [ ] **Week** shows seven Day cards with words, Scores and Tags. **Year** shows twelve small months; tapping a month's name opens it.
+- [ ] The **‹ ›** arrows step back and forward. Forward stops at the current week, month or year.
+- [ ] Looks right in dark mode.
+
+## 16: Export page (after the export page PR)
+- [ ] **On the phone, in the installed app:** Settings → **Download my journal** opens an Export page with "Feature in progress" and no download button. **‹ Back to Settings** takes you back; nothing gets stuck.
+- [ ] **On the laptop:** the same page also has **Download CSV file**, which still downloads the file.
