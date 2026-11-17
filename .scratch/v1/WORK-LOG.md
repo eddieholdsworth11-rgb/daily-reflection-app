@@ -61,3 +61,9 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
 **Open questions** for later (nothing is broken):
 - History search only looks at Raw text. Once Journal versions exist (ticket 11), should search cover them too?
 - The Entry screen is getting long, with ten chips below the sliders. When voice arrives (ticket 13), the spec wants the record button most prominent, which is a layout to agree on then.
+
+## 17 November 2026, evening
+- Merged in order: #8–#11 (tickets 05–08), #12 (this log and the acceptance checklist), #13 (ticket 14, History calendar).
+- Eddie ran `npm run db:push:hosted` for Tags (from the 07 branch; on main it had nothing to push yet).
+- One CI run on main failed while starting the test database on GitHub's machine (a port already taken there). Re-ran it and it passed; no code change.
+- Bug from Eddie: in the installed iPhone app, **Download my journal** opened the CSV full-screen with no way back. Fixed in the export page PR (ticket 16 is the full phone-friendly export, not started).

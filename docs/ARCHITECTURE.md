@@ -193,7 +193,8 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 - Unset Scores are empty cells. `is_late` and the Tag columns are 1 or 0.
 - Text with commas, quotes or line breaks is quoted by the CSV standard (RFC 4180), so it comes back exactly as typed. Lines end with `\r\n`, and the file starts with a byte-order mark, so Excel reads it as UTF-8.
 - Supabase's API returns at most 1,000 rows per request. The repository reads in pages (`allPages`) for the export and for search, so a long journal is never cut short.
-- **Settings → Download my journal** is a link to `/settings/export` (`route.ts`), which returns the file as a download. Signed-out visitors are sent to sign-in like everywhere else.
+- **Settings → Download my journal** opens the Export page (`/settings/export`), which has a Back link. Its **Download CSV file** link points at `/settings/export/download` (`route.ts`), which returns the file. Signed-out visitors are sent to sign-in like everywhere else.
+- On a phone the installed app opens a downloaded file full-screen with no way back, so the download link is hidden on touch screens (`@media (pointer: coarse)`). The page shows a "Feature in progress" notice instead, until ticket 16 adds a phone-friendly export through the share sheet.
 
 ## Environments
 
