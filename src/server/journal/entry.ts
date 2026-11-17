@@ -30,6 +30,7 @@ export type JournalErrorCode =
   | "empty_entry"
   | "invalid_score"
   | "invalid_date"
+  | "invalid_range"
   | "invalid_timezone"
   | "day_not_editable"
   | "entry_changed";

@@ -12,6 +12,9 @@ export interface EntryRepository {
   findByDate(date: string): Promise<Entry | null>;
   create(input: EntryInput): Promise<Entry | null>;
   update(input: EntryInput, expectedUpdatedAt: string): Promise<Entry | null>;
+  // Newest first. Every word must appear in the Raw text, ignoring case.
+  listBetween(from: string, to: string, words: string[]): Promise<Entry[]>;
+  hasEntryBefore(date: string): Promise<boolean>;
 }
 
 // Real implementations arrive with the AI provider (ticket 10) and voice entry (ticket 13).
