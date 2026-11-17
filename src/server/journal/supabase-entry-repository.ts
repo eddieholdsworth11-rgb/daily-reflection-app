@@ -42,7 +42,34 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       if (error) throw new Error(`Could not save the Entry: ${error.message}`);
       return data && toEntry(data);
     },
+
+    async listBetween(from, to, words) {
+      let query = supabase
+        .from("entries")
+        .select()
+        .gte("entry_date", from)
+        .lte("entry_date", to)
+        .order("entry_date", { ascending: false });
+      for (const word of words) query = query.ilike("raw_text", `%${escapeLike(word)}%`);
+      const { data, error } = await query;
+      if (error) throw new Error(`Could not list Entries: ${error.message}`);
+      return data.map(toEntry);
+    },
+
+    async hasEntryBefore(date) {
+      const { count, error } = await supabase
+        .from("entries")
+        .select("id", { count: "exact", head: true })
+        .lt("entry_date", date);
+      if (error) throw new Error(`Could not check for earlier Entries: ${error.message}`);
+      return (count ?? 0) > 0;
+    },
   };
+}
+
+// So a typed % or _ matches itself rather than acting as a wildcard.
+function escapeLike(word: string) {
+  return word.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 const UNIQUE_VIOLATION = "23505";

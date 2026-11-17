@@ -3,12 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 import { journalForRequest, requestTimezone } from "@/server/composition";
 import { EntryForm } from "./_entry/entry-form";
 import { formatDay } from "./_shared/format-day";
+import { Nav } from "./_shared/nav";
 import { TimezoneSync } from "./_shared/timezone-sync";
 import { signOut } from "./sign-in/actions";
 
 export default function Home() {
   return (
     <main className="screen">
+      <Nav current="/" />
       <Suspense fallback={<h1>Today</h1>}>
         <TodayEntry />
       </Suspense>

@@ -28,3 +28,16 @@ export function assertDate(date: string) {
     throw new JournalError("invalid_date", `Not a calendar date: ${date}`);
   }
 }
+
+export function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// Every date from `to` back to `from`, newest first.
+export function datesNewestFirst(from: string, to: string): string[] {
+  const dates: string[] = [];
+  for (let date = to; date >= from; date = addDays(date, -1)) dates.push(date);
+  return dates;
+}

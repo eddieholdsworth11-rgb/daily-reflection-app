@@ -28,6 +28,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 | `src/app/auth/confirm/route.ts` | Where the link in the sign-in email lands. |
 | `src/app/manifest.ts`, `src/app/icons/` | What makes the app installable: its name, start screen, full-screen mode and icons. |
 | `src/proxy.ts` | Runs before every request. Refreshes the session and sends signed-out visitors to `/sign-in`. |
+| `src/app/history/` | The History list (`page.tsx`, at `/history`) and each Day's journal page (`[date]/page.tsx`, at `/history/2026-11-17`). The square brackets mean "any value here". |
 | `src/app/_entry/` | Today's Entry screen: the form, the sliders and the server action Save calls. Folders starting with `_` are not web addresses. |
 | `src/app/_shared/` | Small pieces used by several screens: telling the server the device's timezone, registering the service worker, formatting a Day. |
 | `public/sw.js` | The service worker: keeps the app's code and the last Entry screen on the device (see below). Files in `public/` are served as they are. |
@@ -46,7 +47,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 
 ## The server interface and its layers
 
-Everything the app does with the journal goes through one interface, `createJournal` in `src/server/journal/journal.ts`. It has `getDay` and `saveEntry` so far; `listDays`, `exportCsv` and the rest from `docs/SPEC.md` join it in later tickets. Screens and tests both call it, so tests check exactly what the app does.
+Everything the app does with the journal goes through one interface, `createJournal` in `src/server/journal/journal.ts`. It has `getDay`, `saveEntry` and `listDays` so far; `exportCsv` and the rest from `docs/SPEC.md` join it in later tickets. Screens and tests both call it, so tests check exactly what the app does.
 
 ```
  Screen (src/app/page.tsx, _entry/)
@@ -151,6 +152,14 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
   - **The Entry screen** comes from the network when it answers within 3 seconds. Otherwise the last copy shown is used, and the draft is laid on top.
   - **The cached copy is deleted** whenever the sign-in screen is shown, because it holds the signed-in person's Entry.
 - **What stays on the device:** unsaved drafts and the last Entry screen. Both are in the browser's own storage for this site, which other sites cannot read.
+
+### History and search
+
+- `listDays(range, timezone, searchText)` returns Days newest first, never past today.
+- Without search, every Day in the range comes back, and a Day with no Entry is a gap (`entry: null`). The list asks for 30 Days at a time; **Show earlier Days** asks for the 30 before, and only appears if an Entry exists further back.
+- With search, it returns only the Days whose Raw text contains every word typed, ignoring case, across the whole journal. `%` and `_` are matched literally.
+- The search box is a plain form (`/history?q=…`), so it works before the page's scripts load.
+- The journal page shows the Journal version above "Your words" (the Raw text). Until AI cleanup (ticket 11) writes one, it says it hasn't been written yet.
 
 ## Environments
 
