@@ -40,3 +40,27 @@ Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a
 - [ ] Switch Airplane mode off: within a few seconds it says "Saved." Check the laptop shows it.
 - [ ] Leave an unsaved draft one evening and open the app the next day: today's form is blank, and a note says the draft from yesterday is kept on this device. **Show it** displays it, and **Discard this draft** removes it.
 - [ ] The app opens quickly on the phone after the first visit (no long blank screen).
+
+## 05: History and search (after PR #8)
+- [ ] **History** in the top bar lists Days newest first. Today shows its Scores, Tags and the first lines of text.
+- [ ] Days you missed show as "No Entry" (or **Add a late Entry** for the last three).
+- [ ] Tap a Day: its journal page shows your words exactly as typed, with a Journal version section above them (empty until AI cleanup).
+- [ ] Search for a word you wrote: only matching Days appear. Search for nonsense: "No Entries match". **Clear search** brings back the full list.
+- [ ] After a month or more of Entries, **Show earlier Days** at the bottom goes further back.
+
+## 06: Backfill (after PR #9)
+- [ ] Skip a night. Next day in History, that Day shows **Add a late Entry**. Add one: it saves, shows **Added late**, and can't be edited.
+- [ ] History marks that Day **· Late**. In Supabase its `is_late` is true.
+- [ ] A Day four or more back with no Entry just says "No Entry", with no way to add one.
+- [ ] Leave an unsaved draft, then open the app the next day. The note about the leftover draft offers **Add it as a late Entry**, which opens it with your words filled in.
+
+## 07: Tags (after PR #10, and after running `npm run db:push:hosted`)
+- [ ] The Entry screen shows ten Tag chips below the sliders. Tap to switch one on (filled) or off.
+- [ ] Save with a couple of Tags on, then reopen: still on. History and the journal page list them.
+- [ ] **Settings** → add a Tag: it appears as a chip. Rename one: the new name shows on the chip and on past Days.
+- [ ] Retire a Tag you used on a past Day: the chip disappears, but that past Day still shows it. **Bring back** restores it.
+- [ ] Adding a Tag with a name you already have says "You already have a Tag with that name."
+
+## 08: Export (after PR #11)
+- [ ] **Settings → Download my journal** downloads `daily-reflection-<date>.csv`.
+- [ ] Open it in Numbers or Excel: one row per Day, oldest first; your words intact (commas, quotes, line breaks, emoji); empty cells for unset Scores; `is_late` 1 on backfilled Days; a `tag: …` column per Tag with 1 or 0, including retired ones.
