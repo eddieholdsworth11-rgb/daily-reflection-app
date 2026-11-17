@@ -37,12 +37,16 @@ async function TodayEntry() {
         <p className="muted">{heading}</p>
       </header>
       <EntryForm
-        // Remount when the Day changes, so a new Day starts from its own Entry.
-        key={day.date}
+        // Starts fresh for a new Day, or when another device saved a newer version.
+        key={`${day.date}:${day.entry?.updatedAt ?? "new"}`}
         date={day.date}
         timezone={timezone}
-        initialText={day.entry?.rawText ?? ""}
-        initialScores={day.entry?.scores ?? { happiness: null, contentment: null, productivity: null }}
+        editable={day.editable}
+        initial={{
+          updatedAt: day.entry?.updatedAt ?? "",
+          rawText: day.entry?.rawText ?? "",
+          scores: day.entry?.scores ?? { happiness: null, contentment: null, productivity: null },
+        }}
       />
     </>
   );

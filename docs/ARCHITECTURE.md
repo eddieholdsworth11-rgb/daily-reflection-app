@@ -79,15 +79,25 @@ Everything the app does with the journal goes through one interface, `createJour
                          as empty, never as a made-up middle value.
 
 3. Save                  The form posts to saveTodayEntry (_entry/actions.ts),
-                         which calls journal.saveEntry. The rules check it
-                         (some text or a Score; Scores 1 to 10; the Day is
-                         today), then the repository saves it.
+                         which calls journal.saveEntry with the Day, the
+                         timezone, and the version of the Entry the form started
+                         from. The rules check it (some text or a Score; Scores
+                         1 to 10; the Day is still today), then the repository
+                         saves it.
 
 4. The database          One row per owner per Day (a unique rule on owner and
                          date), so a second save updates the same row. Row-level
                          security means the row can only be read or changed by
-                         the account that owns it.
+                         the account that owns it. The latest save's timezone
+                         is stored on the Entry.
 ```
+
+### Two devices, and midnight
+
+- **Versions.** Every Entry has an `updated_at` time that changes on each save. The form sends the one it started from (blank for a new Entry). The repository only updates the row if it still has that time, so a device holding an old copy cannot overwrite a newer save. It gets "changed on another device" instead and can load the latest version.
+- **Coming back to the app.** When the app becomes visible again and has no unsaved edits, it re-fetches the Day, which picks up edits made elsewhere.
+- **Midnight.** The form checks the device's clock every 15 seconds and whenever the app comes back into view. Once the local date has moved on, the Entry turns read-only, and its text stays visible. The server refuses saves for an ended Day too, so a device whose screen missed the moment cannot slip one through.
+- **Travelling.** The Day is the calendar date where the device is. Landing in a timezone where it is still the same date keeps the same Entry editable.
 
 ## How sign-in works
 
@@ -134,6 +144,7 @@ Local Supabase is many services (database, sign-in, API gateway, admin screen, t
 ## Tests and CI
 
 - **Vitest** (`tests/`) checks server behaviour through the journal interface, against a real local Supabase. Each test signs in fresh users (`tests/support/users.ts`) and builds the journal with a fixed clock (`tests/support/journal.ts`). Fakes for the AI and speech-to-text services are in `tests/support/fakes.ts`.
+- **Day boundary tests** (`tests/day-boundary.test.ts`) save either side of midnight in six timezones, lock ended Days, and cover travel and two devices saving over each other. CI runs the server tests a second time with the server's own clock set to UTC+14, to catch code that uses the server's timezone instead of the device's.
 - **Privacy tests** (`tests/row-level-security.test.ts`) prove one user cannot see or change another's Entries, and check that every table in the database has row-level security switched on, so a future table without it fails CI.
 - **Playwright** (`e2e/`) drives the real app in a browser, on desktop Chrome and on iPhone WebKit. It signs in by reading the email from Mailpit.
 - Before any test runs, `tests/global-setup.ts` waits until local Supabase is sending our email template. Straight after starting, Supabase briefly still uses its default one.

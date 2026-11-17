@@ -6,6 +6,7 @@ import { journalFor, noScores } from "./support/journal";
 import { signedInUser, type TestUser } from "./support/users";
 
 const today = { date: "2026-11-17", timezone: "UTC" };
+const newEntry = { ...today, expectedUpdatedAt: null };
 
 describe("each user's Entries are private to them", () => {
   let owner: TestUser;
@@ -14,7 +15,7 @@ describe("each user's Entries are private to them", () => {
 
   beforeAll(async () => {
     [owner, stranger] = await Promise.all([signedInUser("owner"), signedInUser("stranger")]);
-    const entry = await journalFor(owner).saveEntry({ ...today, scores: { ...noScores, happiness: 8 }, rawText: "Private." });
+    const entry = await journalFor(owner).saveEntry({ ...newEntry, scores: { ...noScores, happiness: 8 }, rawText: "Private." });
     ownersEntryId = entry.id;
   });
 
@@ -26,7 +27,7 @@ describe("each user's Entries are private to them", () => {
   });
 
   it("another user's save for the same Day creates their own Entry and leaves the owner's alone", async () => {
-    const theirs = await journalFor(stranger).saveEntry({ ...today, scores: noScores, rawText: "Mine." });
+    const theirs = await journalFor(stranger).saveEntry({ ...newEntry, scores: noScores, rawText: "Mine." });
     expect(theirs.id).not.toBe(ownersEntryId);
     const { entry } = await journalFor(owner).getDay(today.date, today.timezone);
     expect(entry).toMatchObject({ id: ownersEntryId, rawText: "Private." });

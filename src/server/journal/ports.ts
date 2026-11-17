@@ -7,9 +7,11 @@ export interface Clock {
 }
 
 // Acts as the signed-in user: row-level security limits it to their own Entries.
+// create and update return null when another save got there first.
 export interface EntryRepository {
   findByDate(date: string): Promise<Entry | null>;
-  upsert(input: EntryInput): Promise<Entry>;
+  create(input: EntryInput): Promise<Entry | null>;
+  update(input: EntryInput, expectedUpdatedAt: string): Promise<Entry | null>;
 }
 
 // Real implementations arrive with the AI provider (ticket 10) and voice entry (ticket 13).
