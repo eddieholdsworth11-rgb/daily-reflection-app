@@ -11,6 +11,17 @@ export default function SettingsPage() {
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <Tags />
       </Suspense>
+      <section className="stack" aria-labelledby="export-heading">
+        <h2 id="export-heading">Export</h2>
+        <p className="muted">
+          Your whole journal as a spreadsheet file (CSV): one row per Day, with your words, Scores, late flag and a
+          column for each Tag.
+        </p>
+        {/* A plain link, so the browser handles the download. */}
+        <a href="/settings/export" className="button" download>
+          Download my journal
+        </a>
+      </section>
     </main>
   );
 }
