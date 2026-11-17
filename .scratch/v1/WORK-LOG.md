@@ -22,3 +22,8 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
   - A draft left over from one of those Days can be rescued as a late Entry.
   - 50 server tests and 64 browser runs pass.
   - Two older tests that assumed "no backfill yet" were updated.
+- **Ticket 07, Tags: PR #10**, stacked on #9.
+  - Tag chips below the sliders, and a new Settings screen to add, rename, retire and bring back Tags.
+  - Retired Tags stay on past Days. Ten starter Tags are seeded for every account.
+  - 62 server tests and 68 browser runs pass.
+  - ⚠️ **Database change.** Run `npm run db:push:hosted` to apply it. It only adds tables, so it's safe to run *before* merging, which avoids the live app breaking between deploy and push. I didn't run it, because it changes your real database.
