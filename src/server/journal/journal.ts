@@ -1,6 +1,6 @@
 import { addDays, assertDate, datesNewestFirst, isInBackfillWindow, localDate } from "./day";
-import { JournalError, SCORE_NAMES, validateEntryInput, type Entry, type EntryInput } from "./entry";
-import type { Clock, EntryRepository } from "./ports";
+import { JournalError, normaliseTagName, SCORE_NAMES, validateEntryInput, type Entry, type EntryInput, type Tag } from "./entry";
+import type { Clock, EntryRepository, TagRepository } from "./ports";
 
 export type Day = {
   date: string;
@@ -27,11 +27,12 @@ const MAX_LISTED_DAYS = 366;
 
 export type JournalDeps = {
   entries: EntryRepository;
+  tags: TagRepository;
   clock: Clock;
 };
 
 // The single server interface from docs/SPEC.md. Screens and tests both go through it.
-export function createJournal({ entries, clock }: JournalDeps) {
+export function createJournal({ entries, tags, clock }: JournalDeps) {
   function today(timezone: string) {
     return localDate(clock.now(), timezone);
   }
@@ -83,26 +84,70 @@ export function createJournal({ entries, clock }: JournalDeps) {
       if (!isToday && !isBackfill) {
         throw new JournalError("day_not_editable", "This Day has ended, so its Entry is read-only.");
       }
+      const activeTagIds = await chosenActiveTags(input.tagIds);
+
       const saved = input.expectedUpdatedAt
         ? await entries.update(input, input.expectedUpdatedAt)
         : await entries.create(input, { isLate: isBackfill });
-      if (saved) return saved;
+      if (saved) {
+        const keptRetired = saved.tags.filter((tag) => tag.isRetired).map((tag) => tag.id);
+        await entries.setTags(saved.id, [...activeTagIds, ...keptRetired]);
+        return (await entries.findByDate(input.date))!;
+      }
 
       // A retried save that already went through, e.g. after the signal dropped mid-request.
       const current = await entries.findByDate(input.date);
-      if (current && sameContent(current, input)) return current;
+      if (current && sameContent(current, input, activeTagIds)) return current;
       if (isBackfill) throw new JournalError("day_not_editable", "This Day already has an Entry, so it cannot be backfilled.");
       throw new JournalError("entry_changed", "This Entry was changed on another device since you opened it.");
     },
+
+    // Active Tags first (the chips on the Entry screen), then retired ones.
+    async listTags(): Promise<Tag[]> {
+      const all = await tags.list();
+      return [...all.filter((tag) => !tag.isRetired), ...all.filter((tag) => tag.isRetired)];
+    },
+
+    async addTag(name: string): Promise<Tag> {
+      const added = await tags.add(normaliseTagName(name));
+      if (!added) throw new JournalError("tag_exists", "You already have a Tag with that name.");
+      return added;
+    },
+
+    async renameTag(id: string, name: string): Promise<Tag> {
+      const renamed = await tags.rename(id, normaliseTagName(name));
+      if (!renamed) throw new JournalError("tag_exists", "You already have a Tag with that name.");
+      return renamed;
+    },
+
+    // Retired Tags stop appearing as chips but stay on the Entries that have them.
+    async retireTag(id: string) {
+      await tags.setRetired(id, true);
+    },
+
+    async restoreTag(id: string) {
+      await tags.setRetired(id, false);
+    },
   };
+
+  // Unknown Tag ids are refused. Retired ones are ignored, as they are never newly added.
+  async function chosenActiveTags(tagIds: string[]) {
+    const all = await tags.list();
+    const known = new Map(all.map((tag) => [tag.id, tag]));
+    if (tagIds.some((id) => !known.has(id))) throw new JournalError("invalid_tag", "That Tag does not exist.");
+    return [...new Set(tagIds)].filter((id) => !known.get(id)!.isRetired);
+  }
 }
 
 export type Journal = ReturnType<typeof createJournal>;
 
-function sameContent(entry: Entry, input: EntryInput) {
+function sameContent(entry: Entry, input: EntryInput, activeTagIds: string[]) {
+  const entryActiveTags = entry.tags.filter((tag) => !tag.isRetired).map((tag) => tag.id);
   return (
     entry.rawText === input.rawText &&
     entry.timezone === input.timezone &&
-    SCORE_NAMES.every((name) => entry.scores[name] === input.scores[name])
+    SCORE_NAMES.every((name) => entry.scores[name] === input.scores[name]) &&
+    entryActiveTags.length === activeTagIds.length &&
+    activeTagIds.every((id) => entryActiveTags.includes(id))
   );
 }

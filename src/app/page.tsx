@@ -26,6 +26,7 @@ async function TodayEntry() {
   const journal = await journalForRequest();
   const { data } = await (await createClient()).auth.getClaims();
   const day = await journal.getDay(journal.today(timezone), timezone);
+  const activeTags = (await journal.listTags()).filter((tag) => !tag.isRetired);
 
   return (
     <>
@@ -42,10 +43,12 @@ async function TodayEntry() {
         date={day.date}
         timezone={timezone}
         editable={day.editable}
+        tagOptions={activeTags}
         initial={{
           updatedAt: day.entry?.updatedAt ?? "",
           rawText: day.entry?.rawText ?? "",
           scores: day.entry?.scores ?? { happiness: null, contentment: null, productivity: null },
+          tagIds: day.entry?.tags.filter((tag) => !tag.isRetired).map((tag) => tag.id) ?? [],
         }}
       />
     </>

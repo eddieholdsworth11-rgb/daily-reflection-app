@@ -5,6 +5,7 @@ export type Draft = {
   date: string;
   rawText: string;
   scores: Scores;
+  tagIds: string[];
   basedOn: string; // updatedAt of the saved Entry it was edited from, "" if none
 };
 
@@ -15,7 +16,10 @@ export const drafts = {
   read(userId: string, date: string): Draft | null {
     try {
       const raw = localStorage.getItem(prefix(userId) + date);
-      return raw ? (JSON.parse(raw) as Draft) : null;
+      if (!raw) return null;
+      // Drafts saved before Tags existed have no tagIds.
+      const draft = JSON.parse(raw) as Omit<Draft, "tagIds"> & { tagIds?: string[] };
+      return { ...draft, tagIds: draft.tagIds ?? [] };
     } catch {
       return null;
     }

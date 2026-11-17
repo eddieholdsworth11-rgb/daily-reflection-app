@@ -3,7 +3,8 @@
 import { journalForRequest } from "@/server/composition";
 import { JournalError, SCORE_NAMES, type JournalErrorCode, type Scores } from "@/server/journal/entry";
 
-export type SavedValues = { updatedAt: string; rawText: string; scores: Scores };
+// tagIds are the active Tags on the Entry, matching the chips on screen.
+export type SavedValues = { updatedAt: string; rawText: string; scores: Scores; tagIds: string[] };
 
 export type SaveState =
   | { status: "idle" }
@@ -27,8 +28,10 @@ export async function saveTodayEntry(_prev: SaveState, formData: FormData): Prom
       // Browsers send textarea line breaks as \r\n; store them as typed.
       rawText: String(formData.get("rawText") ?? "").replaceAll("\r\n", "\n"),
       expectedUpdatedAt: String(formData.get("expectedUpdatedAt") ?? "") || null,
+      tagIds: formData.getAll("tagIds").map(String),
     });
-    return { status: "saved", saved: { updatedAt: entry.updatedAt, rawText: entry.rawText, scores: entry.scores } };
+    const tagIds = entry.tags.filter((tag) => !tag.isRetired).map((tag) => tag.id);
+    return { status: "saved", saved: { updatedAt: entry.updatedAt, rawText: entry.rawText, scores: entry.scores, tagIds } };
   } catch (error) {
     if (error instanceof JournalError) return { status: "error", code: error.code, message: error.message };
     // Never log the Entry itself, only what went wrong.

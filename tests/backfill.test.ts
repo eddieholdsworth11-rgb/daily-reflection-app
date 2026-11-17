@@ -6,7 +6,7 @@ import { signedInUser } from "./support/users";
 // Today is 20 Nov 2026 throughout.
 const on20th = { clock: fixedClock("2026-11-20T09:00:00Z") };
 const late = (date: string, rawText = "Catching up.") => ({
-  date, timezone: "UTC", expectedUpdatedAt: null, scores: { ...noScores, contentment: 5 }, rawText,
+  date, timezone: "UTC", tagIds: [], expectedUpdatedAt: null, scores: { ...noScores, contentment: 5 }, rawText,
 });
 
 describe("Backfill", () => {
@@ -41,7 +41,7 @@ describe("Backfill", () => {
     const journal = journalFor(await signedInUser("backfill-once"), on20th);
     const entry = await journal.saveEntry(late("2026-11-19"));
     await expect(
-      journal.saveEntry({ ...late("2026-11-19", "Changed my mind."), expectedUpdatedAt: entry.updatedAt }),
+      journal.saveEntry({ ...late("2026-11-19", "Changed my mind."), tagIds: [], expectedUpdatedAt: entry.updatedAt }),
     ).rejects.toMatchObject({ code: "day_not_editable" });
     await expect(journal.saveEntry(late("2026-11-19", "Another try."))).rejects.toMatchObject({ code: "day_not_editable" });
   });

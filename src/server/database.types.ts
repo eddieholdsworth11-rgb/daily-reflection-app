@@ -37,13 +37,55 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"entry_tags": {
+                  Row: {
+                    "created_at": string,"entry_id": string,"owner_id": string,"source": string,"tag_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"entry_id": string,"owner_id"?: string,"source": string,"tag_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"entry_id"?: string,"owner_id"?: string,"source"?: string,"tag_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "entry_tags_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "entry_tags_tag_id_fkey"
+      columns: ["tag_id"]
+isOneToOne: false
+      referencedRelation: "tags"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tags": {
+                  Row: {
+                    "created_at": string,"id": string,"is_retired": boolean,"name": string,"owner_id": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_retired"?: boolean,"name": string,"owner_id"?: string,"position"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_retired"?: boolean,"name"?: string,"owner_id"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "seed_starter_tags":
+{ Args: { "account": string }; Returns: undefined
+                           }
           }
           Enums: {
             [_ in never]: never

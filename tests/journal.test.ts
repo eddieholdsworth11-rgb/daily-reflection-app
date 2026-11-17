@@ -3,7 +3,7 @@ import { journalFor, noScores } from "./support/journal";
 import { signedInUser, type TestUser } from "./support/users";
 
 const today = { date: "2026-11-17", timezone: "UTC" };
-const newEntry = { ...today, expectedUpdatedAt: null };
+const newEntry = { ...today, tagIds: [], expectedUpdatedAt: null };
 
 describe("today's Entry", () => {
   let user: TestUser;
@@ -61,7 +61,7 @@ describe("today's Entry", () => {
   it("updates on a second save for the same Day instead of adding another Entry", async () => {
     const journal = journalFor(user);
     const first = await journal.saveEntry({ ...newEntry, scores: { ...noScores, happiness: 3 }, rawText: "First go." });
-    const second = await journal.saveEntry({ ...today, expectedUpdatedAt: first.updatedAt, scores: { ...noScores, happiness: 9 }, rawText: "Second go." });
+    const second = await journal.saveEntry({ ...today, tagIds: [], expectedUpdatedAt: first.updatedAt, scores: { ...noScores, happiness: 9 }, rawText: "Second go." });
 
     expect(second.id).toBe(first.id);
     const { entry } = await journal.getDay(today.date, today.timezone);
@@ -87,7 +87,7 @@ describe("today's Entry", () => {
 
   it("only saves the current Day", async () => {
     await expect(
-      journalFor(user).saveEntry({ date: "2026-11-18", timezone: "UTC", expectedUpdatedAt: null, scores: noScores, rawText: "Tomorrow?" }),
+      journalFor(user).saveEntry({ date: "2026-11-18", timezone: "UTC", tagIds: [], expectedUpdatedAt: null, scores: noScores, rawText: "Tomorrow?" }),
     ).rejects.toMatchObject({ code: "day_not_editable" });
   });
 

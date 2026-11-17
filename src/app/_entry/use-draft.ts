@@ -10,6 +10,7 @@ export function useDraft({
   date,
   rawText,
   scores,
+  tagIds,
   base,
   unsaved,
   restore,
@@ -18,6 +19,7 @@ export function useDraft({
   date: string;
   rawText: string;
   scores: Scores;
+  tagIds: string[];
   base: string;
   unsaved: boolean;
   restore: (draft: Draft) => void;
@@ -37,9 +39,9 @@ export function useDraft({
 
   useEffect(() => {
     if (!loaded) return;
-    if (unsaved) drafts.write(userId, { date, rawText, scores, basedOn: base });
+    if (unsaved) drafts.write(userId, { date, rawText, scores, tagIds, basedOn: base });
     else drafts.remove(userId, date);
-  }, [loaded, unsaved, userId, date, rawText, scores, base]);
+  }, [loaded, unsaved, userId, date, rawText, scores, tagIds, base]);
 
   function discard(draftDate: string) {
     drafts.remove(userId, draftDate);

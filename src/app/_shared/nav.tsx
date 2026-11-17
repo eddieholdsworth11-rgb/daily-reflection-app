@@ -3,6 +3,7 @@ import Link from "next/link";
 const LINKS = [
   { href: "/", label: "Today" },
   { href: "/history", label: "History" },
+  { href: "/settings", label: "Settings" },
 ] as const;
 
 export function Nav({ current }: { current: (typeof LINKS)[number]["href"] }) {

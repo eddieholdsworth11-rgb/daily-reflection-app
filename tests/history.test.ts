@@ -6,7 +6,7 @@ import { signedInUser, type TestUser } from "./support/users";
 // Saves an Entry on `date` by setting the clock to midday that Day.
 async function saveOn(user: TestUser, date: string, rawText: string, happiness: number | null = null) {
   const journal = journalFor(user, { clock: fixedClock(`${date}T12:00:00Z`) });
-  return journal.saveEntry({ date, timezone: "UTC", expectedUpdatedAt: null, scores: { ...noScores, happiness }, rawText });
+  return journal.saveEntry({ date, timezone: "UTC", tagIds: [], expectedUpdatedAt: null, scores: { ...noScores, happiness }, rawText });
 }
 
 const onThe20th = { clock: fixedClock("2026-11-20T12:00:00Z") };

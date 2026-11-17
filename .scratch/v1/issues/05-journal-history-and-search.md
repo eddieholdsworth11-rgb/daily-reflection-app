@@ -7,7 +7,7 @@
 **Status:** done (this PR)
 
 - [x] `listDays(range, searchText)` exists on the server interface
-- [x] Scrollable list of Days, newest first, showing text preview, Scores and Tags (story 41). Tags are added to the list by ticket 07, which creates them.
+- [x] Scrollable list of Days, newest first, showing text preview, Scores and Tags (story 41). Tags were added to the list by ticket 07.
 - [x] Days with no Entry appear as gaps (story 43)
 - [x] Tapping a Day opens a journal page for rereading (J2)
 - [x] Text search filters Days by matching words in the Entry (story 42)

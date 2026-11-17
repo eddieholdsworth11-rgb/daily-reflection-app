@@ -8,6 +8,7 @@ import { EntryForm } from "../../_entry/entry-form";
 import { formatDay } from "../../_shared/format-day";
 import { Nav } from "../../_shared/nav";
 import { ScoresLine } from "../../_shared/scores-line";
+import { TagsLine } from "../../_shared/tags-line";
 
 export default function JournalPage({ params }: PageProps<"/history/[date]">) {
   return (
@@ -39,6 +40,7 @@ async function JournalDay({ params }: Pick<PageProps<"/history/[date]">, "params
 
       {!day.entry && !day.backfillable && <p className="muted">No Entry for this Day.</p>}
       {day.backfillable && <LateEntry date={day.date} timezone={timezone} />}
+      {day.entry && day.entry.tags.length > 0 && <TagsLine tags={day.entry.tags} />}
 
       {day.entry && (
         <>
@@ -69,6 +71,8 @@ async function JournalDay({ params }: Pick<PageProps<"/history/[date]">, "params
 
 async function LateEntry({ date, timezone }: { date: string; timezone: string }) {
   const { data } = await (await createClient()).auth.getClaims();
+  const journal = await journalForRequest();
+  const activeTags = (await journal.listTags()).filter((tag) => !tag.isRetired);
   return (
     <>
       <p>You missed this Day. You can add one Entry for it; it will be marked late, and can&apos;t be changed after.</p>
@@ -78,7 +82,8 @@ async function LateEntry({ date, timezone }: { date: string; timezone: string })
         date={date}
         timezone={timezone}
         editable
-        initial={{ updatedAt: "", rawText: "", scores: { happiness: null, contentment: null, productivity: null } }}
+        tagOptions={activeTags}
+        initial={{ updatedAt: "", rawText: "", scores: { happiness: null, contentment: null, productivity: null }, tagIds: [] }}
       />
     </>
   );

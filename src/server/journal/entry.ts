@@ -4,6 +4,8 @@ export type ScoreName = (typeof SCORE_NAMES)[number];
 // null means Eddie left that Score unset.
 export type Scores = Record<ScoreName, number | null>;
 
+export type Tag = { id: string; name: string; isRetired: boolean };
+
 export type Entry = {
   id: string;
   date: string; // the Day, as YYYY-MM-DD in Eddie's local calendar
@@ -12,6 +14,7 @@ export type Entry = {
   rawText: string;
   journalVersion: string | null;
   isLate: boolean;
+  tags: Tag[];
   createdAt: string;
   updatedAt: string;
 };
@@ -21,6 +24,8 @@ export type EntryInput = {
   timezone: string;
   scores: Scores;
   rawText: string;
+  // Active Tags chosen for the Day. Retired Tags already on the Entry are kept regardless.
+  tagIds: string[];
   // updatedAt of the Entry this edit started from, or null if there was none.
   // A mismatch means another device saved in between.
   expectedUpdatedAt: string | null;
@@ -33,6 +38,9 @@ export type JournalErrorCode =
   | "invalid_range"
   | "invalid_timezone"
   | "day_not_editable"
+  | "invalid_tag"
+  | "invalid_tag_name"
+  | "tag_exists"
   | "entry_changed";
 
 export class JournalError extends Error {
@@ -56,4 +64,12 @@ export function validateEntryInput({ scores, rawText }: EntryInput) {
   if (!hasScore && rawText.trim() === "") {
     throw new JournalError("empty_entry", "Write something or set a Score before saving.");
   }
+}
+
+export function normaliseTagName(name: string) {
+  const trimmed = name.trim().replace(/\s+/g, " ");
+  if (trimmed.length < 1 || trimmed.length > 40) {
+    throw new JournalError("invalid_tag_name", "A Tag name needs 1 to 40 characters.");
+  }
+  return trimmed;
 }

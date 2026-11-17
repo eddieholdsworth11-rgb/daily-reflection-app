@@ -29,6 +29,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 | `src/app/manifest.ts`, `src/app/icons/` | What makes the app installable: its name, start screen, full-screen mode and icons. |
 | `src/proxy.ts` | Runs before every request. Refreshes the session and sends signed-out visitors to `/sign-in`. |
 | `src/app/history/` | The History list (`page.tsx`, at `/history`) and each Day's journal page (`[date]/page.tsx`, at `/history/2026-11-17`). The square brackets mean "any value here". |
+| `src/app/settings/` | The Settings screen (`/settings`): managing Tags now, the export download from ticket 08. |
 | `src/app/_entry/` | Today's Entry screen: the form, the sliders and the server action Save calls. Folders starting with `_` are not web addresses. |
 | `src/app/_shared/` | Small pieces used by several screens: telling the server the device's timezone, registering the service worker, formatting a Day. |
 | `public/sw.js` | The service worker: keeps the app's code and the last Entry screen on the device (see below). Files in `public/` are served as they are. |
@@ -58,6 +59,7 @@ Everything the app does with the journal goes through one interface, `createJour
      │                                day.ts:   which calendar Day it is in a timezone
      │  talks to the outside only through ports (journal/ports.ts):
      ├── EntryRepository  ─► supabase-entry-repository.ts ─► Supabase, as the signed-in user
+     ├── TagRepository    ─► supabase-tag-repository.ts   ─► Supabase, as the signed-in user
      ├── Clock            ─► the real clock (tests use a fixed one)
      ├── AiPipeline       ─► nothing yet (ticket 10); tests have a fake
      └── Transcriber      ─► nothing yet (ticket 13); tests have a fake
@@ -166,6 +168,16 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 - **The rule** (`isInBackfillWindow` in `day.ts`, applied in `saveEntry`): a Day one to three back with no Entry can be given one Entry, stored with `is_late = true`. After that it is read-only like any past Day. Days further back, future Days and Days that already have an Entry are refused. "Three back" is counted in the device's timezone.
 - `getDay` and `listDays` say which Days are `backfillable`. In History, those gaps show **Add a late Entry**, which opens that Day's page with the Entry form in backfill mode: no midnight lock, and the button reads **Save late Entry**. After saving, the page turns into the read-only journal page, marked **Added late**.
 - A draft left over from one of those Days offers **Add it as a late Entry** on the Today screen. The draft carries over, because drafts are stored per Day.
+
+### Tags
+
+- **Tables** (`supabase/migrations/20261117010000_tags.sql`):
+  - `tags`: each owner's list. A Tag has a name, unique per owner ignoring case, and an `is_retired` flag. Tags are never deleted.
+  - `entry_tags`: which Tags an Entry has, with a `source` (`manual` now; `proposed_confirmed` once AI proposals arrive in ticket 12).
+  - Row-level security means a link can only join the owner's own Entry to the owner's own Tag.
+- **Starter Tags.** A database trigger on new accounts calls `seed_starter_tags`, which creates the ten starter Tags. The migration also runs it once for every existing account.
+- **Saving.** `saveEntry` takes the chosen `tagIds` and makes the Entry's Tags exactly those. Retired Tags already on the Entry are always kept, because the Entry screen no longer shows them as chips. A retired Tag is never newly added, and an id that isn't one of the owner's Tags is refused.
+- **Screens.** The chips sit below the sliders. History and the journal page show each Entry's Tags, retired ones included. Settings adds, renames, retires and brings back Tags.
 
 ## Environments
 

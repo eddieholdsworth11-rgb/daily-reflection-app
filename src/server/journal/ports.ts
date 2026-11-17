@@ -1,6 +1,6 @@
 // What the journal needs from the outside world. Real versions are wired in
 // src/server/composition.ts; tests pass fakes.
-import type { Entry, EntryInput } from "./entry";
+import type { Entry, EntryInput, Tag } from "./entry";
 
 export interface Clock {
   now(): Date;
@@ -15,6 +15,16 @@ export interface EntryRepository {
   // Newest first. Every word must appear in the Raw text, ignoring case.
   listBetween(from: string, to: string, words: string[]): Promise<Entry[]>;
   hasEntryBefore(date: string): Promise<boolean>;
+  // Makes the Entry's Tags exactly these, recording new ones as added manually.
+  setTags(entryId: string, tagIds: string[]): Promise<void>;
+}
+
+// add and rename return null when another Tag already has that name.
+export interface TagRepository {
+  list(): Promise<Tag[]>;
+  add(name: string): Promise<Tag | null>;
+  rename(id: string, name: string): Promise<Tag | null>;
+  setRetired(id: string, isRetired: boolean): Promise<void>;
 }
 
 // Real implementations arrive with the AI provider (ticket 10) and voice entry (ticket 13).
