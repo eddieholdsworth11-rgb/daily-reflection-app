@@ -161,6 +161,12 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 - The search box is a plain form (`/history?q=…`), so it works before the page's scripts load.
 - The journal page shows the Journal version above "Your words" (the Raw text). Until AI cleanup (ticket 11) writes one, it says it hasn't been written yet.
 
+### Backfill
+
+- **The rule** (`isInBackfillWindow` in `day.ts`, applied in `saveEntry`): a Day one to three back with no Entry can be given one Entry, stored with `is_late = true`. After that it is read-only like any past Day. Days further back, future Days and Days that already have an Entry are refused. "Three back" is counted in the device's timezone.
+- `getDay` and `listDays` say which Days are `backfillable`. In History, those gaps show **Add a late Entry**, which opens that Day's page with the Entry form in backfill mode: no midnight lock, and the button reads **Save late Entry**. After saving, the page turns into the read-only journal page, marked **Added late**.
+- A draft left over from one of those Days offers **Add it as a late Entry** on the Today screen. The draft carries over, because drafts are stored per Day.
+
 ## Environments
 
 | | Local (your Mac) | Hosted |

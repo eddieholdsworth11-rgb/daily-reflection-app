@@ -18,7 +18,8 @@ test("History lists Days newest first, with missed Days shown as gaps", async ({
   await expect(rows).toHaveCount(30);
   await expect(rows.first()).toContainText("Climbed the hill behind the house.");
   await expect(rows.first()).toContainText("Happiness 7");
-  await expect(rows.nth(1)).toContainText("No Entry");
+  // Days 1 to 3 back can be backfilled (ticket 06); older gaps just say No Entry.
+  await expect(rows.nth(4)).toContainText("No Entry");
   // A new account has nothing earlier, so there is no further page.
   await expect(page.getByRole("link", { name: "Show earlier Days" })).toHaveCount(0);
 });

@@ -10,7 +10,7 @@ export interface Clock {
 // create and update return null when another save got there first.
 export interface EntryRepository {
   findByDate(date: string): Promise<Entry | null>;
-  create(input: EntryInput): Promise<Entry | null>;
+  create(input: EntryInput, options: { isLate: boolean }): Promise<Entry | null>;
   update(input: EntryInput, expectedUpdatedAt: string): Promise<Entry | null>;
   // Newest first. Every word must appear in the Raw text, ignoring case.
   listBetween(from: string, to: string, words: string[]): Promise<Entry[]>;

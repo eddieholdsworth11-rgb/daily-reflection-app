@@ -35,6 +35,7 @@ async function TodayEntry() {
         <p className="muted">{formatDay(day.date)}</p>
       </header>
       <EntryForm
+        mode="today"
         // Starts fresh for a new Day, or when another device saved a newer version.
         key={`${day.date}:${day.entry?.updatedAt ?? "new"}`}
         userId={data?.claims?.sub ?? ""}

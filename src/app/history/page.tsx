@@ -50,18 +50,25 @@ async function DayList({ searchParams }: Pick<PageProps<"/history">, "searchPara
       )}
 
       <ol className="day-list">
-        {days.map(({ date, entry }) => (
+        {days.map(({ date, entry, backfillable }) => (
           <li key={date}>
             {entry ? (
               <Link href={`/history/${date}`} className="day-row">
-                <span className="day-date">{formatDay(date)}</span>
+                <span className="day-date">
+                  {formatDay(date)}
+                  {entry.isLate && <span className="late"> · Late</span>}
+                </span>
                 <ScoresLine scores={entry.scores} />
                 {entry.rawText && <span className="day-preview">{entry.rawText}</span>}
               </Link>
             ) : (
               <div className="day-row gap">
                 <span className="day-date">{formatDay(date)}</span>
-                <span className="muted">No Entry</span>
+                {backfillable ? (
+                  <Link href={`/history/${date}`}>Add a late Entry</Link>
+                ) : (
+                  <span className="muted">No Entry</span>
+                )}
               </div>
             )}
           </li>

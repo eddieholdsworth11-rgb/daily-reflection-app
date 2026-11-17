@@ -259,3 +259,9 @@ h2 {
 .more {
   align-self: flex-start;
 }
+
+.late {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.875rem;
+}

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
 import { journalForRequest, requestTimezone } from "@/server/composition";
 import { JournalError } from "@/server/journal/entry";
+import { EntryForm } from "../../_entry/entry-form";
 import { formatDay } from "../../_shared/format-day";
 import { Nav } from "../../_shared/nav";
 import { ScoresLine } from "../../_shared/scores-line";
@@ -31,10 +33,12 @@ async function JournalDay({ params }: Pick<PageProps<"/history/[date]">, "params
     <article className="stack">
       <header>
         <h1>{formatDay(day.date)}</h1>
+        {day.entry?.isLate && <p className="late">Added late</p>}
         {day.entry && <ScoresLine scores={day.entry.scores} />}
       </header>
 
-      {!day.entry && <p className="muted">No Entry for this Day.</p>}
+      {!day.entry && !day.backfillable && <p className="muted">No Entry for this Day.</p>}
+      {day.backfillable && <LateEntry date={day.date} timezone={timezone} />}
 
       {day.entry && (
         <>
@@ -60,5 +64,22 @@ async function JournalDay({ params }: Pick<PageProps<"/history/[date]">, "params
       {day.editable && <Link href="/">Edit today&apos;s Entry</Link>}
       <Link href="/history">Back to History</Link>
     </article>
+  );
+}
+
+async function LateEntry({ date, timezone }: { date: string; timezone: string }) {
+  const { data } = await (await createClient()).auth.getClaims();
+  return (
+    <>
+      <p>You missed this Day. You can add one Entry for it; it will be marked late, and can&apos;t be changed after.</p>
+      <EntryForm
+        mode="backfill"
+        userId={data?.claims?.sub ?? ""}
+        date={date}
+        timezone={timezone}
+        editable
+        initial={{ updatedAt: "", rawText: "", scores: { happiness: null, contentment: null, productivity: null } }}
+      />
+    </>
   );
 }

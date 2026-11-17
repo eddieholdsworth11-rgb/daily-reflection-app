@@ -1,4 +1,4 @@
-import { addDays, assertDate, datesNewestFirst, localDate } from "./day";
+import { addDays, assertDate, datesNewestFirst, isInBackfillWindow, localDate } from "./day";
 import { JournalError, SCORE_NAMES, validateEntryInput, type Entry, type EntryInput } from "./entry";
 import type { Clock, EntryRepository } from "./ports";
 
@@ -6,13 +6,16 @@ export type Day = {
   date: string;
   timezone: string;
   entry: Entry | null;
+  // Today's Entry, until local midnight.
   editable: boolean;
+  // A missed Day up to three back, which can get one late Entry.
+  backfillable: boolean;
 };
 
 export type DayRange = { from: string; to: string };
 
 // A Day in the history list; entry is null for a gap.
-export type ListedDay = { date: string; entry: Entry | null };
+export type ListedDay = { date: string; entry: Entry | null; backfillable: boolean };
 
 export type DayList = {
   days: ListedDay[];
@@ -38,8 +41,9 @@ export function createJournal({ entries, clock }: JournalDeps) {
 
     async getDay(date: string, timezone: string): Promise<Day> {
       assertDate(date);
-      const editable = date === today(timezone);
-      return { date, timezone, entry: await entries.findByDate(date), editable };
+      const now = today(timezone);
+      const entry = await entries.findByDate(date);
+      return { date, timezone, entry, editable: date === now, backfillable: !entry && isInBackfillWindow(date, now) };
     },
 
     // Days from newest to oldest, never past today. Without search, missing Days come back as
@@ -53,33 +57,41 @@ export function createJournal({ entries, clock }: JournalDeps) {
       const words = searchText.trim().split(/\s+/).filter(Boolean);
       const found = await entries.listBetween(range.from, to, words);
       const hasEarlier = await entries.hasEntryBefore(range.from);
-      if (words.length) return { days: found.map((entry) => ({ date: entry.date, entry })), hasEarlier };
+      if (words.length) return { days: found.map((entry) => ({ date: entry.date, entry, backfillable: false })), hasEarlier };
 
       if (to > addDays(range.from, MAX_LISTED_DAYS - 1)) {
         throw new JournalError("invalid_range", `List at most ${MAX_LISTED_DAYS} Days at a time.`);
       }
       const byDate = new Map(found.map((entry) => [entry.date, entry]));
       return {
-        days: datesNewestFirst(range.from, to).map((date) => ({ date, entry: byDate.get(date) ?? null })),
+        days: datesNewestFirst(range.from, to).map((date) => {
+          const entry = byDate.get(date) ?? null;
+          return { date, entry, backfillable: !entry && isInBackfillWindow(date, today(timezone)) };
+        }),
         hasEarlier,
       };
     },
 
     // Creates the Day's Entry, or updates the version the caller last saw.
+    // A missed Day up to three back can be given one Entry, marked late.
     async saveEntry(input: EntryInput): Promise<Entry> {
       assertDate(input.date);
       validateEntryInput(input);
-      if (input.date !== today(input.timezone)) {
+      const now = today(input.timezone);
+      const isToday = input.date === now;
+      const isBackfill = !isToday && isInBackfillWindow(input.date, now) && !input.expectedUpdatedAt;
+      if (!isToday && !isBackfill) {
         throw new JournalError("day_not_editable", "This Day has ended, so its Entry is read-only.");
       }
       const saved = input.expectedUpdatedAt
         ? await entries.update(input, input.expectedUpdatedAt)
-        : await entries.create(input);
+        : await entries.create(input, { isLate: isBackfill });
       if (saved) return saved;
 
       // A retried save that already went through, e.g. after the signal dropped mid-request.
       const current = await entries.findByDate(input.date);
       if (current && sameContent(current, input)) return current;
+      if (isBackfill) throw new JournalError("day_not_editable", "This Day already has an Entry, so it cannot be backfilled.");
       throw new JournalError("entry_changed", "This Entry was changed on another device since you opened it.");
     },
   };

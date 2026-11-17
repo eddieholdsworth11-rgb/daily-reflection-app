@@ -62,11 +62,11 @@ describe("an ended Day is read-only", () => {
     expect((await nextMorning.getDay("2026-11-17", "UTC")).entry?.rawText).toBe("Done.");
   });
 
-  it("rejects an ended Day that never had an Entry, as backfill is not built yet", async () => {
+  it("rejects an ended Day beyond the backfill window that never had an Entry", async () => {
     const journal = journalFor(await signedInUser("ended-empty"), { clock: fixedClock("2026-11-18T09:00:00Z") });
-    expect((await journal.getDay("2026-11-17", "UTC")).editable).toBe(false);
+    expect(await journal.getDay("2026-11-14", "UTC")).toMatchObject({ editable: false, backfillable: false });
     await expect(
-      journal.saveEntry({ date: "2026-11-17", timezone: "UTC", expectedUpdatedAt: null, scores: noScores, rawText: "Late." }),
+      journal.saveEntry({ date: "2026-11-14", timezone: "UTC", expectedUpdatedAt: null, scores: noScores, rawText: "Late." }),
     ).rejects.toMatchObject({ code: "day_not_editable" });
   });
 });
