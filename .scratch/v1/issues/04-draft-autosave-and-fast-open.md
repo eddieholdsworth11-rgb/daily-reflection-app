@@ -4,11 +4,11 @@
 
 **Blocked by:** 02 (Typed Entry for today)
 
-**Status:** ready-for-agent
+**Status:** done (this PR)
 
-- [ ] Draft text and slider positions autosave locally on the device as Eddie types or moves a slider (F5)
-- [ ] Reopening the app restores the draft for the current Day
-- [ ] A draft for a Day that has ended is not silently applied to a new Day
-- [ ] If Save fails for lack of signal, the draft is kept and Eddie is told it has not saved yet
-- [ ] The app shell loads from cache after the first visit, so the Entry screen appears quickly on a phone (F6)
-- [ ] Draft is cleared once the Entry saves successfully
+- [x] Draft text and slider positions autosave locally on the device as Eddie types or moves a slider (F5)
+- [x] Reopening the app restores the draft for the current Day
+- [x] A draft for a Day that has ended is not silently applied to a new Day
+- [x] If Save fails for lack of signal, the draft is kept and Eddie is told it has not saved yet
+- [x] The app shell loads from cache after the first visit, so the Entry screen appears quickly on a phone (F6)
+- [x] Draft is cleared once the Entry saves successfully

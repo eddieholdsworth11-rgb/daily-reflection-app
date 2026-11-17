@@ -80,7 +80,8 @@ jobs:
       - name: Install browsers
         run: npx playwright install --with-deps chromium webkit
       - name: Browser tests (Playwright, against a production build)
-        run: npm run test:e2e
+        # A test that only passes on its retry still fails the run, so flaky tests get fixed.
+        run: npm run test:e2e -- --fail-on-flaky-tests
 
       - name: Keep the browser test report if anything failed
         if: failure()

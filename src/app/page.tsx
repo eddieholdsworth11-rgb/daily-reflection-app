@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { journalForRequest, requestTimezone } from "@/server/composition";
 import { EntryForm } from "./_entry/entry-form";
+import { formatDay } from "./_shared/format-day";
 import { TimezoneSync } from "./_shared/timezone-sync";
 import { signOut } from "./sign-in/actions";
 
@@ -21,24 +22,20 @@ export default function Home() {
 async function TodayEntry() {
   const timezone = await requestTimezone();
   const journal = await journalForRequest();
+  const { data } = await (await createClient()).auth.getClaims();
   const day = await journal.getDay(journal.today(timezone), timezone);
-  const heading = new Intl.DateTimeFormat("en-AU", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(`${day.date}T00:00:00Z`));
 
   return (
     <>
       <TimezoneSync serverTimezone={timezone} />
       <header>
         <h1>Today</h1>
-        <p className="muted">{heading}</p>
+        <p className="muted">{formatDay(day.date)}</p>
       </header>
       <EntryForm
         // Starts fresh for a new Day, or when another device saved a newer version.
         key={`${day.date}:${day.entry?.updatedAt ?? "new"}`}
+        userId={data?.claims?.sub ?? ""}
         date={day.date}
         timezone={timezone}
         editable={day.editable}

@@ -63,6 +63,6 @@ function redirectKeepingCookies(
 export const config = {
   // Skip static files, the manifest and the app icons, which must load signed out.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/).*)",
   ],
 };

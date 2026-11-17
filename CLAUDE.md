@@ -42,6 +42,7 @@ npm run env:local            # write .env.local from the local Supabase (local v
 npm run dev                  # dev server at http://localhost:3000 (use localhost, not 127.0.0.1: sign-in links point there)
 npm test                     # Vitest against local Supabase
 npm run test:e2e             # Playwright; starts the dev server if one is not running
+CI=true npm run test:e2e     # Playwright against a production build, as CI runs it (includes service worker tests)
 npm run lint                 # ESLint
 npm run typecheck            # generate Next.js route types, then tsc
 npm run build                # production build
