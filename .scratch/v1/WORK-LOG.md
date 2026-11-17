@@ -1,0 +1,63 @@
+# Work log
+
+What Claude did while Eddie was away, newest last. Skim this to pick up where things stand.
+
+## 2026-11-17 (Eddie away for a few hours)
+
+Asked: write manual acceptance tests, tidy the branches and repository, then work through tickets that don't need Eddie's input. Keep a record here.
+
+- **Tidy-up.** PR #7 (ticket 04) was merged. Deleted its local branch. GitHub and the Mac now only have `main`. Nothing else needed removing: no scaffold leftovers, and generated files are ignored.
+- **Acceptance tests.** `docs/ACCEPTANCE-TESTS.md` has hand checks for tickets 01 to 04, to run on the phone and laptop. New tickets add their own sections.
+- **Which tickets can go ahead without Eddie:**
+  - 05 History and search, 06 Backfill, 07 Tags, 08 Export: yes.
+  - 09 Nudges: no. It needs push keys entered by Eddie, a scheduled job on the hosted Supabase, and checking on his iPhone.
+  - 10 to 13: no. They need Eddie to choose the AI and speech-to-text providers.
+- **Ticket 05, History and search: PR #8**, based on main.
+  - `/history` lists Days newest first, with gaps for missed Days. Search matches every word you type. Each Day opens as a journal page with a Journal version slot.
+  - 42 server tests and 60 browser runs pass locally.
+  - Design calls made without asking, all easy to change: the Today · History text bar at the top, the list layout, and Journal version shown above your words.
+- **Stacking.** Ticket 06 needs the History list from 05, and 07 and 08 build on both. So each next ticket branches from the one before: 06 from 05, 07 from 06, 08 from 07. **Merge them in order (#8 first).** After each squash merge, Claude moves the next branch onto main.
+- **Ticket 06, Backfill: PR #9**, stacked on #8.
+  - History gaps one to three Days back offer **Add a late Entry**. It saves once, marked late, then turns read-only.
+  - A draft left over from one of those Days can be rescued as a late Entry.
+  - 50 server tests and 64 browser runs pass.
+  - Two older tests that assumed "no backfill yet" were updated.
+- **Ticket 07, Tags: PR #10**, stacked on #9.
+  - Tag chips below the sliders, and a new Settings screen to add, rename, retire and bring back Tags.
+  - Retired Tags stay on past Days. Ten starter Tags are seeded for every account.
+  - 62 server tests and 68 browser runs pass.
+  - ⚠️ **Database change.** Run `npm run db:push:hosted` to apply it. It only adds tables, so it's safe to run *before* merging, which avoids the live app breaking between deploy and push. I didn't run it, because it changes your real database.
+- **Ticket 08, Export: PR #11**, stacked on #10.
+  - **Settings → Download my journal** gives a CSV: one row per Entry, a 0/1 column per Tag including retired ones, and text escaped so it round-trips exactly.
+  - Found and fixed a silent limit before it bit: Supabase's API returns at most 1,000 rows per request, so a long journal would have been cut short. Export and search now read in pages. A test checks 1,005 Entries.
+  - 68 server tests and 72 browser runs pass.
+- **CI** passes on all four PRs (#8 to #11).
+- **Acceptance tests** for 05 to 08 were added to `docs/ACCEPTANCE-TESTS.md`.
+
+## Where things stand
+
+**What to do when you're back, in order:**
+1. Merge **#12** (this checklist and log) whenever you like. It touches nothing else.
+2. Merge **#8**, then tell Claude. Claude moves #9 onto main and checks CI is green. Then merge #9, and repeat for #10 and #11. Each squash merge is one commit on main.
+3. **Before or right after merging #10**, run `npm run db:push:hosted` for the Tags tables. Before is safer, because the change only adds tables.
+4. Work through `docs/ACCEPTANCE-TESTS.md` on the phone and laptop, and note anything that feels off.
+
+**Design calls made without asking.** Plain and in the existing style; tell Claude to change any:
+- The Today · History · Settings text bar.
+- The History list layout, with "No Entry" rows on one line.
+- Journal version shown above "Your words" on a Day's page.
+- Outlined Tag chips that fill in when on.
+- Settings as a list of rename boxes with Retire links.
+- CSV headings in lower case, with Tag columns prefixed `tag: `.
+
+**Blocked on Eddie:**
+- **09 Nudges**:
+  - Needs a pair of web-push keys (VAPID), which Eddie generates and stores in Vercel.
+  - Needs a decision on what triggers the every-few-minutes check: a Supabase scheduled job (pg_cron) calling the app, or Vercel Cron. Vercel's free plan only allows daily cron jobs, so it's likely Supabase.
+  - Needs a real iPhone test with notifications allowed.
+- **10 AI provider**: CLAUDE.md says Eddie chooses. The provider must not train on his data, and he decides the cost.
+- **11 to 13** follow from 10. 13 (voice) also needs a speech-to-text provider choice.
+
+**Open questions** for later (nothing is broken):
+- History search only looks at Raw text. Once Journal versions exist (ticket 11), should search cover them too?
+- The Entry screen is getting long, with ten chips below the sliders. When voice arrives (ticket 13), the spec wants the record button most prominent, which is a layout to agree on then.

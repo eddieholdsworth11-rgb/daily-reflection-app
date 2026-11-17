@@ -1,0 +1,66 @@
+# Acceptance tests
+
+Checks for Eddie to run by hand, as a user, on the live app (https://daily-reflection-app-lime.vercel.app) and the iPhone home-screen app. The automated tests cover the same ground; these confirm it feels right on real devices.
+
+Tick each box when it passes. If one fails, note what happened next to it.
+
+Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a browser on the Mac.
+
+## 01: Sign-in and install
+- [ ] Laptop, signed out: opening the address goes straight to the sign-in screen. Typing `/history` or `/settings` after the address also lands there.
+- [ ] Laptop: request a sign-in email, tap the link in it, and land on today's Entry.
+- [ ] Phone: request a sign-in email from the app, type the 6-digit code, and land on today's Entry.
+- [ ] Phone: the app opens full screen (no Safari address bar), named "Reflection", with the moon icon.
+- [ ] Phone: close the app fully (swipe it away), reopen it the next day, and you're still signed in.
+- [ ] Sign out: you're back on the sign-in screen, and reopening the app keeps you there.
+- [ ] A stranger's email (any address that isn't yours) gets "Signups not allowed", not an email.
+
+## 02: Typed Entry
+- [ ] Opening the app shows today's date under "Today", with the text box above the three sliders.
+- [ ] Each slider shows its one-line definition. On the phone, every slider and Save are easy to reach with your thumb.
+- [ ] Sliders start as "Not set". Moving one shows its number; Clear sets it back to "Not set".
+- [ ] Save with text only: "Saved." appears. Reopen: the text is there and the sliders are still "Not set".
+- [ ] Save with sliders only (no text): it saves.
+- [ ] Save with nothing at all: "Write something or set a Score before saving."
+- [ ] Type something with line breaks and odd spacing, save, reopen: it's exactly as typed.
+- [ ] Supabase dashboard → Table Editor → `entries`: one row for today, with your Scores and text.
+
+## 03: Two devices and midnight
+- [ ] Save on the phone, then open the laptop: the same Entry is there, ready to edit.
+- [ ] Edit and save on the laptop, then switch back to the phone app: it shows the laptop's edit without you doing anything. (If it doesn't, pull down or reopen, and note it.)
+- [ ] Open the app on the laptop and leave it. Save something different on the phone. Then try saving on the laptop: you get "This Entry was changed on another device", and **Load the latest version** shows the phone's text.
+- [ ] Leave the app open across midnight (or check just after): the Entry turns read-only with "This Day ended at midnight". **Start today's Entry** gives a blank new Day.
+- [ ] The Supabase row's `timezone` column shows your timezone (for example Australia/Sydney), not UTC.
+
+## 04: Drafts, no signal and opening fast
+- [ ] Type a few words and move a slider, then close the app without saving. Reopen: they're back, with "Unsaved changes restored."
+- [ ] Save, then reopen: no "restored" message, and the saved Entry shows.
+- [ ] Phone, after using the app once with signal: switch on Airplane mode and open the app. It still opens on today's Entry.
+- [ ] Still in Airplane mode: type something and tap Save. It says "No signal, so this has not saved yet" and the button reads "Waiting for signal…".
+- [ ] Switch Airplane mode off: within a few seconds it says "Saved." Check the laptop shows it.
+- [ ] Leave an unsaved draft one evening and open the app the next day: today's form is blank, and a note says the draft from yesterday is kept on this device. **Show it** displays it, and **Discard this draft** removes it.
+- [ ] The app opens quickly on the phone after the first visit (no long blank screen).
+
+## 05: History and search (after PR #8)
+- [ ] **History** in the top bar lists Days newest first. Today shows its Scores, Tags and the first lines of text.
+- [ ] Days you missed show as "No Entry" (or **Add a late Entry** for the last three).
+- [ ] Tap a Day: its journal page shows your words exactly as typed, with a Journal version section above them (empty until AI cleanup).
+- [ ] Search for a word you wrote: only matching Days appear. Search for nonsense: "No Entries match". **Clear search** brings back the full list.
+- [ ] After a month or more of Entries, **Show earlier Days** at the bottom goes further back.
+
+## 06: Backfill (after PR #9)
+- [ ] Skip a night. Next day in History, that Day shows **Add a late Entry**. Add one: it saves, shows **Added late**, and can't be edited.
+- [ ] History marks that Day **· Late**. In Supabase its `is_late` is true.
+- [ ] A Day four or more back with no Entry just says "No Entry", with no way to add one.
+- [ ] Leave an unsaved draft, then open the app the next day. The note about the leftover draft offers **Add it as a late Entry**, which opens it with your words filled in.
+
+## 07: Tags (after PR #10, and after running `npm run db:push:hosted`)
+- [ ] The Entry screen shows ten Tag chips below the sliders. Tap to switch one on (filled) or off.
+- [ ] Save with a couple of Tags on, then reopen: still on. History and the journal page list them.
+- [ ] **Settings** → add a Tag: it appears as a chip. Rename one: the new name shows on the chip and on past Days.
+- [ ] Retire a Tag you used on a past Day: the chip disappears, but that past Day still shows it. **Bring back** restores it.
+- [ ] Adding a Tag with a name you already have says "You already have a Tag with that name."
+
+## 08: Export (after PR #11)
+- [ ] **Settings → Download my journal** downloads `daily-reflection-<date>.csv`.
+- [ ] Open it in Numbers or Excel: one row per Day, oldest first; your words intact (commas, quotes, line breaks, emoji); empty cells for unset Scores; `is_late` 1 on backfilled Days; a `tag: …` column per Tag with 1 or 0, including retired ones.
