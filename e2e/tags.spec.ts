@@ -28,8 +28,8 @@ test("Tags are one-tap chips below the sliders, saved with the Entry", async ({ 
   await expect(chip(page, "exercise")).toHaveAttribute("aria-pressed", "true");
   await expect(chip(page, "reading")).toHaveAttribute("aria-pressed", "true");
 
-  await page.goto("/history");
-  await expect(page.locator(".day-list li").first()).toContainText("exercise · reading");
+  await page.goto("/history?view=week");
+  await expect(page.locator(".day-list li").filter({ hasText: "Run, then a book" })).toContainText("exercise · reading");
   await page.getByRole("link", { name: /Run, then a book/ }).click();
   await expect(page.getByRole("article").getByText("exercise · reading")).toBeVisible();
 });
@@ -61,6 +61,6 @@ test("Tags can be added, renamed and retired in Settings; retired ones stay on p
   await expect(chip(page, "books")).toBeVisible();
   await expect(chip(page, "alcohol")).toHaveCount(0);
 
-  await page.goto("/history");
-  await expect(page.locator(".day-list li").first()).toContainText("alcohol");
+  await page.goto("/history?view=week");
+  await expect(page.locator(".day-list li").filter({ hasText: "Big night out." })).toContainText("alcohol");
 });

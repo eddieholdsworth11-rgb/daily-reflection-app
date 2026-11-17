@@ -22,6 +22,8 @@ export type DayList = {
   days: ListedDay[];
   // Whether any Entry exists before the range, so the list can offer to go further back.
   hasEarlier: boolean;
+  // The earliest Entry in the whole journal, so a calendar can grey out the Days before it.
+  firstEntryDate: string | null;
 };
 
 const MAX_LISTED_DAYS = 366;
@@ -54,12 +56,15 @@ export function createJournal({ entries, tags, clock }: JournalDeps) {
       assertDate(range.from);
       assertDate(range.to);
       const to = range.to < today(timezone) ? range.to : today(timezone);
-      if (range.from > to) return { days: [], hasEarlier: await entries.hasEntryBefore(range.from) };
+      const firstEntryDate = await entries.firstEntryDate();
+      const hasEarlier = firstEntryDate !== null && firstEntryDate < range.from;
+      if (range.from > to) return { days: [], hasEarlier, firstEntryDate };
 
       const words = searchText.trim().split(/\s+/).filter(Boolean);
       const found = await entries.listBetween(range.from, to, words);
-      const hasEarlier = await entries.hasEntryBefore(range.from);
-      if (words.length) return { days: found.map((entry) => ({ date: entry.date, entry, backfillable: false })), hasEarlier };
+      if (words.length) {
+        return { days: found.map((entry) => ({ date: entry.date, entry, backfillable: false })), hasEarlier, firstEntryDate };
+      }
 
       if (to > addDays(range.from, MAX_LISTED_DAYS - 1)) {
         throw new JournalError("invalid_range", `List at most ${MAX_LISTED_DAYS} Days at a time.`);
@@ -71,6 +76,7 @@ export function createJournal({ entries, tags, clock }: JournalDeps) {
           return { date, entry, backfillable: !entry && isInBackfillWindow(date, today(timezone)) };
         }),
         hasEarlier,
+        firstEntryDate,
       };
     },
 

@@ -1,18 +1,29 @@
 import { expect, test, type Page } from "@playwright/test";
+import { formatDay } from "../src/app/_shared/format-day";
+import { addDays, browserToday, dayIcon } from "./support/days";
 import { signInAsNewUser } from "./support/sign-in";
 
-const rows = (page: Page) => page.locator(".day-list li");
+// Next keeps earlier screens mounted but hidden, so look only at the one showing.
+const calendar = (page: Page) => page.getByRole("region", { name: "Calendar" }).filter({ visible: true });
+const monthOf = (page: Page, date: string) => page.goto(`/history?view=month&date=${date}`);
 
 test("missed Days up to three back can be given a late Entry, once", async ({ page }) => {
   await signInAsNewUser(page, "e2e-backfill");
-  await page.goto("/history");
+  const today = await browserToday(page);
 
-  // Today is row 0. Rows 1 to 3 are the three Days that can still be backfilled.
-  for (const i of [1, 2, 3]) await expect(rows(page).nth(i).getByRole("link", { name: "Add a late Entry" })).toBeVisible();
-  await expect(rows(page).nth(4)).toContainText("No Entry");
-  await expect(rows(page).nth(4).getByRole("link")).toHaveCount(0);
+  // The three Days before today can still be backfilled. The one before that cannot.
+  for (const n of [1, 2, 3]) {
+    const date = addDays(today, -n);
+    await monthOf(page, date);
+    await expect(calendar(page).getByRole("link", { name: dayIcon(date, "no Entry, add a late one") })).toBeVisible();
+  }
+  const tooOld = addDays(today, -4);
+  await monthOf(page, tooOld);
+  await expect(calendar(page).getByLabel(formatDay(tooOld), { exact: true })).toHaveClass(/inactive/);
 
-  await rows(page).nth(1).getByRole("link", { name: "Add a late Entry" }).click();
+  const yesterday = addDays(today, -1);
+  await monthOf(page, yesterday);
+  await calendar(page).getByRole("link", { name: dayIcon(yesterday, "no Entry, add a late one") }).click();
   await expect(page.getByText("You missed this Day.")).toBeVisible();
   await page.getByLabel("How was your Day?").fill("Forgot last night. It was a good one.");
   await page.getByRole("slider", { name: "Contentment" }).fill("7");
@@ -23,9 +34,10 @@ test("missed Days up to three back can be given a late Entry, once", async ({ pa
   await expect(page.locator(".journal-text")).toHaveText("Forgot last night. It was a good one.");
   await expect(page.getByRole("button", { name: "Save late Entry" })).toHaveCount(0);
 
-  await page.goto("/history");
-  await expect(rows(page).nth(1)).toContainText("Late");
-  await expect(rows(page).nth(1).getByRole("link", { name: "Add a late Entry" })).toHaveCount(0);
+  await monthOf(page, yesterday);
+  await expect(calendar(page).getByRole("link", { name: dayIcon(yesterday, "Entry, added late") })).toBeVisible();
+  await page.goto(`/history?view=week&date=${yesterday}`);
+  await expect(calendar(page).locator(".day-list li").filter({ hasText: "Forgot last night." })).toContainText("Late");
 });
 
 test("a draft left from last night can be added as a late Entry", async ({ page }) => {

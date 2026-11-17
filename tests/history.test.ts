@@ -40,6 +40,12 @@ describe("listing Days", () => {
     expect(hasEarlier).toBe(false);
   });
 
+  it("gives the date of the first Entry, so the calendar can grey out the Days before it", async () => {
+    // Even for a range that starts long after it.
+    const { firstEntryDate } = await journalFor(user, onThe20th).listDays({ from: "2026-11-19", to: "2026-11-20" }, "UTC");
+    expect(firstEntryDate).toBe("2026-11-14");
+  });
+
   it("never lists Days after today", async () => {
     const { days } = await journalFor(user, onThe20th).listDays({ from: "2026-11-19", to: "2026-11-30" }, "UTC");
     expect(days.map((d) => d.date)).toEqual(["2026-11-20", "2026-11-19"]);
@@ -80,6 +86,7 @@ describe("listing Days", () => {
     const stranger = await signedInUser("history-stranger");
     const { days } = await journalFor(stranger, onThe20th).listDays({ from: "2026-11-14", to: "2026-11-20" }, "UTC");
     expect(days.every((d) => d.entry === null)).toBe(true);
+    expect((await journalFor(stranger, onThe20th).listDays({ from: "2026-11-14", to: "2026-11-20" }, "UTC")).firstEntryDate).toBeNull();
     const search = await journalFor(stranger, onThe20th).listDays({ from: "2000-01-01", to: "2026-11-20" }, "UTC", "great");
     expect(search.days).toEqual([]);
   });
