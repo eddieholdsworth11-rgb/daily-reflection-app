@@ -1,3 +1,4 @@
+import { journalToCsv } from "./csv";
 import { addDays, assertDate, datesNewestFirst, isInBackfillWindow, localDate } from "./day";
 import { JournalError, normaliseTagName, SCORE_NAMES, validateEntryInput, type Entry, type EntryInput, type Tag } from "./entry";
 import type { Clock, EntryRepository, TagRepository } from "./ports";
@@ -100,6 +101,12 @@ export function createJournal({ entries, tags, clock }: JournalDeps) {
       if (current && sameContent(current, input, activeTagIds)) return current;
       if (isBackfill) throw new JournalError("day_not_editable", "This Day already has an Entry, so it cannot be backfilled.");
       throw new JournalError("entry_changed", "This Entry was changed on another device since you opened it.");
+    },
+
+    // The whole journal as CSV: one row per Entry, one 0/1 column per Tag.
+    async exportCsv(): Promise<string> {
+      const [allEntries, allTags] = await Promise.all([entries.listAll(), tags.list()]);
+      return journalToCsv(allEntries, allTags);
     },
 
     // Active Tags first (the chips on the Entry screen), then retired ones.

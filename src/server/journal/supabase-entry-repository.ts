@@ -49,16 +49,20 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
     },
 
     async listBetween(from, to, words) {
-      let query = supabase
-        .from("entries")
-        .select(WITH_TAGS)
-        .gte("entry_date", from)
-        .lte("entry_date", to)
-        .order("entry_date", { ascending: false });
-      for (const word of words) query = query.ilike("raw_text", `%${escapeLike(word)}%`);
-      const { data, error } = await query;
-      if (error) throw new Error(`Could not list Entries: ${error.message}`);
-      return data.map(toEntry);
+      return allPages(() => {
+        let query = supabase
+          .from("entries")
+          .select(WITH_TAGS)
+          .gte("entry_date", from)
+          .lte("entry_date", to)
+          .order("entry_date", { ascending: false });
+        for (const word of words) query = query.ilike("raw_text", `%${escapeLike(word)}%`);
+        return query;
+      });
+    },
+
+    async listAll() {
+      return allPages(() => supabase.from("entries").select(WITH_TAGS).order("entry_date"));
     },
 
     async setTags(entryId, tagIds) {
@@ -93,6 +97,21 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       return (count ?? 0) > 0;
     },
   };
+}
+
+// The API returns at most 1,000 rows per request, so read in pages until one comes back short.
+const PAGE_SIZE = 1000;
+
+async function allPages(
+  query: () => { range: (from: number, to: number) => PromiseLike<{ data: EntryRow[] | null; error: { message: string } | null }> },
+): Promise<Entry[]> {
+  const entries: Entry[] = [];
+  for (let start = 0; ; start += PAGE_SIZE) {
+    const { data, error } = await query().range(start, start + PAGE_SIZE - 1);
+    if (error) throw new Error(`Could not list Entries: ${error.message}`);
+    entries.push(...(data ?? []).map(toEntry));
+    if (!data || data.length < PAGE_SIZE) return entries;
+  }
 }
 
 // So a typed % or _ matches itself rather than acting as a wildcard.

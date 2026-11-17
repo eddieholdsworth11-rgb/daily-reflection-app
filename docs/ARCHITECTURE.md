@@ -48,7 +48,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 
 ## The server interface and its layers
 
-Everything the app does with the journal goes through one interface, `createJournal` in `src/server/journal/journal.ts`. It has `getDay`, `saveEntry` and `listDays` so far; `exportCsv` and the rest from `docs/SPEC.md` join it in later tickets. Screens and tests both call it, so tests check exactly what the app does.
+Everything the app does with the journal goes through one interface, `createJournal` in `src/server/journal/journal.ts`. It has `getDay`, `saveEntry`, `listDays`, `exportCsv` and the Tag operations so far; `isNudgeDue`, `transcribe` and the reminder settings from `docs/SPEC.md` join it in later tickets. Screens and tests both call it, so tests check exactly what the app does.
 
 ```
  Screen (src/app/page.tsx, _entry/)
@@ -178,6 +178,14 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 - **Starter Tags.** A database trigger on new accounts calls `seed_starter_tags`, which creates the ten starter Tags. The migration also runs it once for every existing account.
 - **Saving.** `saveEntry` takes the chosen `tagIds` and makes the Entry's Tags exactly those. Retired Tags already on the Entry are always kept, because the Entry screen no longer shows them as chips. A retired Tag is never newly added, and an id that isn't one of the owner's Tags is refused.
 - **Screens.** The chips sit below the sliders. History and the journal page show each Entry's Tags, retired ones included. Settings adds, renames, retires and brings back Tags.
+
+### Export
+
+- `exportCsv()` builds the file with `journalToCsv` (`src/server/journal/csv.ts`). The columns are `date, timezone, happiness, contentment, productivity, is_late, raw_text, journal_version`, then one `tag: <name>` column per Tag, retired ones included. There is one row per Entry, oldest first.
+- Unset Scores are empty cells. `is_late` and the Tag columns are 1 or 0.
+- Text with commas, quotes or line breaks is quoted by the CSV standard (RFC 4180), so it comes back exactly as typed. Lines end with `\r\n`, and the file starts with a byte-order mark, so Excel reads it as UTF-8.
+- Supabase's API returns at most 1,000 rows per request. The repository reads in pages (`allPages`) for the export and for search, so a long journal is never cut short.
+- **Settings → Download my journal** is a link to `/settings/export` (`route.ts`), which returns the file as a download. Signed-out visitors are sent to sign-in like everywhere else.
 
 ## Environments
 
