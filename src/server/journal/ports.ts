@@ -1,6 +1,7 @@
 // What the journal needs from the outside world. Real versions are wired in
 // src/server/composition.ts; tests pass fakes.
 import type { Entry, EntryInput, Tag } from "./entry";
+import type { NudgeSettings } from "./nudge";
 
 export interface Clock {
   now(): Date;
@@ -28,6 +29,44 @@ export interface TagRepository {
   add(name: string): Promise<Tag | null>;
   rename(id: string, name: string): Promise<Tag | null>;
   setRetired(id: string, isRetired: boolean): Promise<void>;
+}
+
+// A device that allowed notifications, as the browser's push service described it.
+export type PushDevice = { endpoint: string; p256dh: string; auth: string };
+
+// The signed-in user's own reminder settings and devices, under row-level security.
+export interface NudgeSettingsRepository {
+  get(): Promise<NudgeSettings | null>;
+  save(settings: NudgeSettings): Promise<void>;
+  addDevice(device: PushDevice, timezone: string): Promise<void>;
+  removeDevice(endpoint: string): Promise<void>;
+  devices(): Promise<PushDevice[]>;
+}
+
+// Used only by the scheduled sender, which acts for every user with the secret key.
+export type NudgeAccount = {
+  ownerId: string;
+  settings: NudgeSettings;
+  // The timezone of the most recent Entry or device registration.
+  timezone: string;
+  devices: (PushDevice & { id: string })[];
+};
+
+export interface NudgeRepository {
+  // Every user with at least one device.
+  accounts(): Promise<NudgeAccount[]>;
+  hasEntryOn(ownerId: string, date: string): Promise<boolean>;
+  sentSlots(ownerId: string, date: string): Promise<string[]>;
+  // False when another run already recorded it, so only one run sends each nudge.
+  recordSent(ownerId: string, date: string, slot: string): Promise<boolean>;
+  removeDevice(id: string): Promise<void>;
+}
+
+export type PushMessage = { title: string; body: string; url: string };
+
+// "gone" means the device has unsubscribed or the app was removed, so stop sending to it.
+export interface PushSender {
+  send(device: PushDevice, message: PushMessage): Promise<"sent" | "gone">;
 }
 
 // Real implementations arrive with the AI provider (ticket 10) and voice entry (ticket 13).

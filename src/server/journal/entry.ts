@@ -41,7 +41,9 @@ export type JournalErrorCode =
   | "invalid_tag"
   | "invalid_tag_name"
   | "tag_exists"
-  | "entry_changed";
+  | "entry_changed"
+  | "invalid_reminder_time"
+  | "invalid_device";
 
 export class JournalError extends Error {
   constructor(

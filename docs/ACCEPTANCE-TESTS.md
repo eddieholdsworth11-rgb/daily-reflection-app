@@ -72,3 +72,12 @@ Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a
 ## 16: Export page (after the export page PR)
 - [ ] **On the phone, in the installed app:** Settings → **Download my journal** opens an Export page with "Feature in progress" and no download button. **‹ Back to Settings** takes you back; nothing gets stuck.
 - [ ] **On the laptop:** the same page also has **Download CSV file**, which still downloads the file.
+
+## 09: Nightly nudges (after the nudges PR, and after the hosted setup in docs/ARCHITECTURE.md)
+- [ ] In Safari (not installed), Settings → Reminders says to add the app to the Home Screen first.
+- [ ] In the installed iPhone app: **Turn on reminders on this device** asks to allow notifications. After you allow, it says "Reminders are on for this device".
+- [ ] **Send a test reminder** shows "How was your Day?" on the phone within a few seconds. Tapping it opens today's Entry screen.
+- [ ] Do the same on the laptop. One test reminder reaches both devices.
+- [ ] At 9pm with no Entry, both devices get a reminder; again at 9:30, 10:00 and 10:30.
+- [ ] Save an Entry: no more reminders that night, on either device.
+- [ ] Change the time to a few minutes from now and save: the reminder comes at the new time. Untick the repeat: only that first one comes.

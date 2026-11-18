@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 
 // Paths a signed-out visitor may reach. Everything else sends them to sign-in.
-const PUBLIC_PATHS = ["/sign-in", "/auth/"];
+// /api/nudges checks its own shared secret.
+const PUBLIC_PATHS = ["/sign-in", "/auth/", "/api/nudges"];
 
 export async function proxy(request: NextRequest) {
   const { url, publishableKey } = supabaseEnv();

@@ -52,3 +52,34 @@ async function networkFirst(request) {
   const cached = await cache.match("/");
   return cached ?? fromNetwork;
 }
+
+// Nightly nudges (ticket 09). Every push must show a notification; iPhones stop delivering otherwise.
+self.addEventListener("push", (event) => {
+  const message = event.data ? event.data.json() : {};
+  event.waitUntil(
+    self.registration.showNotification(message.title ?? "How was your Day?", {
+      body: message.body ?? "Tap to write today's Entry.",
+      // A newer nudge replaces the last one instead of piling up.
+      tag: "nudge",
+      icon: "/icons/192",
+      data: { url: message.url ?? "/" },
+    }),
+  );
+});
+
+// Tapping the nudge opens today's Entry, reusing the app's window if it is already open.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url ?? "/", self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const [open] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      if (open) {
+        await open.focus();
+        if (open.url !== url) await open.navigate(url).catch(() => {});
+        return;
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});

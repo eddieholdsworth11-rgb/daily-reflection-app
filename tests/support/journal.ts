@@ -1,6 +1,7 @@
 import { createJournal } from "@/server/journal/journal";
 import type { Clock } from "@/server/journal/ports";
 import { createSupabaseEntryRepository } from "@/server/journal/supabase-entry-repository";
+import { createSupabaseNudgeSettingsRepository } from "@/server/journal/supabase-nudge-settings-repository";
 import { createSupabaseTagRepository } from "@/server/journal/supabase-tag-repository";
 import { fixedClock } from "./fakes";
 import type { TestUser } from "./users";
@@ -11,6 +12,7 @@ export function journalFor(user: TestUser, { clock = fixedClock("2026-11-17T12:0
   return createJournal({
     entries: createSupabaseEntryRepository(user.supabase),
     tags: createSupabaseTagRepository(user.supabase),
+    nudgeSettings: createSupabaseNudgeSettingsRepository(user.supabase),
     clock,
   });
 }

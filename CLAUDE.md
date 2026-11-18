@@ -38,7 +38,7 @@ Prerequisites: Node 24 or later, and OrbStack or Docker Desktop running (local S
 npm install                  # install dependencies
 npx playwright install chromium webkit   # once, for browser tests
 npm run db:start             # start local Supabase (Studio at http://127.0.0.1:54323, test inbox at http://127.0.0.1:54324)
-npm run env:local            # write .env.local from the local Supabase (local values, not secrets)
+npm run env:local            # write .env.local from the local Supabase, plus throwaway local push keys (local values, not secrets)
 npm run dev                  # dev server at http://localhost:3000 (use localhost, not 127.0.0.1: sign-in links point there)
 npm test                     # Vitest against local Supabase
 npm run test:e2e             # Playwright; starts the dev server if one is not running

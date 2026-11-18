@@ -196,6 +196,48 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 - **Settings → Download my journal** opens the Export page (`/settings/export`), which has a Back link. Its **Download CSV file** link points at `/settings/export/download` (`route.ts`), which returns the file. Signed-out visitors are sent to sign-in like everywhere else.
 - On a phone the installed app opens a downloaded file full-screen with no way back, so the download link is hidden on touch screens (`@media (pointer: coarse)`). The page shows a "Feature in progress" notice instead, until ticket 16 adds a phone-friendly export through the share sheet.
 
+### Nightly nudges
+
+- **The rules** live in `src/server/journal/nudge.ts`, as plain logic with no database, so `tests/nudge.test.ts` checks every case in ticket 09. The nudge times are the reminder, then every 30 minutes up to 10:30pm, or only the reminder when repeats are off. A nudge is due once its time has come, until the next one is due (so a late scheduler run still sends it). It is never due once today has an Entry, and never twice.
+- **Settings → Reminders** saves the time and the repeat switch (`nudge_settings`, one row per user, default 9pm with repeats on).
+- **Turn on reminders on this device** asks the browser for permission, then for a *push subscription*: an address at the browser's push service (Apple's, for an iPhone) where the app can send this device a message. That address and its keys are stored in `push_subscriptions`, with the device's timezone. Each visit to Settings re-registers the device, which keeps its timezone current.
+- **Sending:** every five minutes Supabase's scheduler (`pg_cron`) runs `private.request_nudges()`, which calls `POST /api/nudges` on the app with a shared secret (`CRON_SECRET`). The app's nudger (`src/server/journal/nudger.ts`) then does the following for each user with a device:
+  - works out their local date and time, from the timezone of their newest Entry or device registration (so it follows travel);
+  - checks for today's Entry and which nudges have gone out;
+  - records the nudge in `nudges_sent` *before* sending, so two overlapping runs can never double-send;
+  - pushes "How was your Day?" to every device.
+- **Dead devices:** a device whose app was removed answers "gone", and is deleted.
+- **What a nudge contains:** only that fixed text, never any Entry text.
+- **Tapping a nudge:** the service worker (`public/sw.js`) shows the notification. Tapping it opens `/`, today's Entry, reusing the app's window if it is open. A newer nudge replaces the last one instead of piling up.
+- **The secret key.** The sender acts for every user, so it uses the Supabase secret key (`SUPABASE_SECRET_KEY`), which skips row-level security. That key appears only in `nudgerForScheduler()` in `src/server/composition.ts`, and every query in `supabase-nudge-repository.ts` names its owner. Everything a signed-in user does still goes through row-level security. Users can read their own `nudges_sent` rows but never write them.
+- **iPhone:** notifications only work in the installed app (added to the Home Screen), on iOS 16.4 or later. In Safari itself, Settings says so.
+- **Locally:** `npm run env:local` makes throwaway push keys and a `CRON_SECRET` for your Mac. The scheduler runs locally too, but does nothing, because the Vault secrets below only exist on the hosted project.
+
+#### Setting up nudges on the hosted app (once)
+
+The keys never go in the repository or the chat.
+
+1. **Database:** `npm run db:push:hosted`. This adds the three tables and the five-minute scheduler job.
+2. **Push keys:** in the repository, run `npx web-push generate-vapid-keys`. It prints a public and a private key.
+3. **Shared secret:** run `openssl rand -hex 32`.
+4. **Vercel** → the project → Settings → Environment Variables. Add these for Production (and Preview, if you want previews to send):
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`: the public key from step 2.
+   - `VAPID_PRIVATE_KEY`: the private key from step 2.
+   - `VAPID_SUBJECT`: `mailto:` and your email address. Push services use it to contact the sender if something goes wrong.
+   - `CRON_SECRET`: the value from step 3.
+   - `SUPABASE_SECRET_KEY`: Supabase dashboard → Project Settings → API Keys → Secret keys.
+
+   Then redeploy, so the new values are built in.
+5. **Supabase** → SQL Editor. Run these two lines, with your Vercel address and the step 3 value:
+   ```sql
+   select vault.create_secret('https://YOUR-APP.vercel.app/api/nudges', 'nudges_url');
+   select vault.create_secret('THE-CRON-SECRET', 'cron_secret');
+   ```
+6. **Check it:**
+   - On the iPhone, open the installed app → Settings → **Turn on reminders on this device** → allow → **Send a test reminder**.
+   - Do the same on the laptop.
+   - The scheduler's runs show in the Supabase dashboard under Integrations → Cron.
+
 ## Environments
 
 | | Local (your Mac) | Hosted |
@@ -203,7 +245,7 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 | App | `npm run dev` at http://localhost:3000 | Vercel |
 | Supabase | Containers run by OrbStack (`npm run db:start`) | supabase.com project |
 | Sign-in emails | Never sent: caught by the Mailpit test inbox at http://127.0.0.1:54324 | Sent by Supabase's email service |
-| Settings | `.env.local`, written by `npm run env:local` | Vercel environment variables |
+| Settings | `.env.local`, written by `npm run env:local` (including throwaway push keys) | Vercel environment variables |
 | Data | Throwaway; `npm run db:reset` wipes it | Eddie's real journal |
 | Database changes | Applied by `npm run db:start` / `db:reset` | Applied with `npm run db:push:hosted` after a merge (see below) |
 
