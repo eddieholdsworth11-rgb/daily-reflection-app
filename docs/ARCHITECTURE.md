@@ -251,6 +251,12 @@ The keys never go in the repository or the chat.
 
 Local Supabase is many services (database, sign-in, API gateway, admin screen, test inbox), each packaged as a container. OrbStack is the program that runs those containers on the Mac.
 
+## AI test set (ticket 10)
+`scripts/ai-eval/` holds the prompt (`prompt.mjs`), 20 made-up Entries with the Tags they should get (`cases.mjs`), and the runner (`run.mjs`).
+- `npm run ai:eval` sends every Entry to each model 3 times and prints how often the Tags and the kept words were exactly right, plus the cost. `-- --models haiku --runs 1` narrows it down. `-- --speech` checks speech-to-text using the Mac's voice and deletes the audio afterwards.
+- It needs `ANTHROPIC_API_KEY` and `GROQ_API_KEY` in `.env.local`, and skips any model whose key is missing. Results go to `scripts/ai-eval/results/`, which git ignores. Never put real journal text in the cases.
+- It is not part of CI: it costs money and calls outside services. Run it by hand whenever the prompt, the Tag descriptions or a model change. The current choice and scores are in `docs/decisions/0002-ai-providers.md`.
+
 ## Tests and CI
 
 - **Vitest** (`tests/`) checks server behaviour through the journal interface, against a real local Supabase. Each test signs in fresh users (`tests/support/users.ts`) and builds the journal with a fixed clock (`tests/support/journal.ts`). Fakes for the AI and speech-to-text services are in `tests/support/fakes.ts`.

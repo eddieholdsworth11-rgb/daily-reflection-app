@@ -53,7 +53,8 @@ F7. As Eddie, I want sliders reachable with my thumb on one screen, so that scor
 
 ### Own voice
 15. As Eddie, I want my Raw text stored exactly as captured, so that I always have the original.
-16. As Eddie, I want a Journal version with grammar fixed, repetition removed and the content summarised, so that rereading is pleasant.
+16. As Eddie, I want a Journal version with spelling, punctuation and speech fillers fixed, never summarised or reworded, so that rereading is pleasant and it is still exactly what I said. (Changed 18 November 2026: summarising dropped.)
+16a. As Eddie, I want a Settings switch between "punctuation and spelling only" and "also add small missing words", so that I control how much the proofread changes.
 17. As Eddie, I want the Journal version to keep my word choices, first person and tone, so that it still sounds like me.
 18. As Eddie, I want to see both the Raw text and the Journal version for any Entry, so that I can check the cleanup did not change my meaning.
 19. As Eddie, I want analysis to use the Raw text, so that the model's rewriting does not bias the results.
@@ -128,7 +129,7 @@ J3. As Eddie, I want to export my whole journal, text included, so that I can ha
   - Entry Tag: entry, tag, source (proposed and confirmed, or added manually).
   - Settings: owner, reminder time (default 21:00), repeating nudges enabled (default true).
   - Push subscription: owner, device subscription details.
-- **AI pipeline**: behind one interface with two operations, `cleanup(rawText)` returning the Journal version, and `proposeTags(rawText, tagList)` returning Tag names from the list. The provider must not train on submitted data. The cleanup prompt states strict rules: fix grammar, remove repetition, summarise, keep first person, word choices and tone, add nothing not said.
+- **AI pipeline**: behind one interface with two jobs, run side by side: the Journal version (proofread) and the ids of proposed Tags, chosen from Eddie's Tag list using each Tag's hidden description. The provider must not train on submitted data (see docs/decisions/0002-ai-providers.md). The proofread keeps Eddie's words in order: it fixes spelling, punctuation and capitalisation, removes speech fillers, and adds small missing words only when that Setting is on. It never summarises or rewords.
 - **Failure handling**: saving never waits on the AI. If cleanup or tagging fails, the Entry is saved with status pending, and a scheduled job retries. Proposed Tags arriving after save appear for confirmation next time the Entry is opened.
 - **Speech-to-text**: a cheap hosted model (around $0.003 per minute or less). Audio goes from the browser to the server, is transcribed, and is deleted in the same request. It is never written to storage.
 - **Nudges**: a Supabase scheduled function runs every few minutes, calls `isNudgeDue` per user, and sends web push to all registered devices. Because Eddie may travel, the reminder time is evaluated in the timezone of his most recent Entry or device registration.
