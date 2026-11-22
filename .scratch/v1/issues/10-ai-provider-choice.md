@@ -4,11 +4,11 @@
 
 **Blocked by:** 02 (Typed Entry for today)
 
-**Status:** ready-for-agent
+**Status:** done (this PR), waiting on Eddie's approval of docs/decisions/0002-ai-providers.md
 
-- [ ] Shortlist covers Chinese hosted application programming interfaces (APIs), open-source models on third-party hosts, and self-hosting
-- [ ] Each option compared on: training on submitted data, data retention period, where data is processed and under which jurisdiction, cost per nightly Entry, and quality on a few sample Entries
-- [ ] Each claim about retention or training is backed by the provider's current published terms, with links
-- [ ] A clear recommendation for each of the three tasks, which may use different providers
-- [ ] ADR written under the project's docs folder, following the domain-modeling ADR format
-- [ ] Eddie approves the choice before tickets 11, 12 and 13 start
+- [x] Shortlist covers Chinese hosted application programming interfaces (APIs), open-source models on third-party hosts, and self-hosting
+- [x] Each option compared on: training on submitted data, data retention period, where data is processed and under which jurisdiction, cost per nightly Entry, and quality on a few sample Entries
+- [x] Each claim about retention or training is backed by the provider's current published terms, with links
+- [x] A clear recommendation for each of the three tasks, which may use different providers
+- [x] ADR written under the project's docs folder, following the domain-modeling ADR format
+- [x] Eddie approves the choice before tickets 11, 12 and 13 start

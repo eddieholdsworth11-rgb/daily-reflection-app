@@ -11,7 +11,7 @@ The single reflection recorded for one Day, spoken or typed, with its three Scor
 What Eddie typed or said for an Entry, exactly as captured. It is the source of truth and the text the analysis uses.
 
 **Journal version**:
-The cleaned-up form of the Raw text: grammar fixed, repetition removed, summarised, but still in Eddie's own voice. Stored alongside the Raw text, never in place of it.
+The proofread form of the Raw text: spelling, punctuation and capitalisation fixed, speech fillers (um, uh) removed, and, if Eddie allows it in Settings, a few small missing words added. Never summarised or reworded, so it is still Eddie's own words. Stored alongside the Raw text, never in place of it.
 
 **Day**:
 The calendar unit an Entry belongs to. A Day ends at midnight local time.

@@ -75,3 +75,10 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
 - **Needs Eddie:** the hosted setup (keys into Vercel, two lines in the Supabase SQL editor) and the iPhone check. Steps are in `docs/ARCHITECTURE.md` under "Setting up nudges on the hosted app". Until then the live app shows "Reminders are not set up on the server yet." and nothing breaks.
 - Decision made without asking: a **Send a test reminder** button in Settings, so the iPhone check doesn't mean waiting until 9pm. It is easy to remove later.
 - Test note: headless Chrome always reports notifications as blocked, so the **Turn on** button is checked by hand, not in CI.
+
+## 18–23 November 2026: ticket 10 (AI providers)
+- Merged before this: #15 (ticket 09, nudges). Eddie did the hosted setup.
+- Eddie's prompt decisions: the Journal version is a proofread, never a summary. A Settings switch chooses punctuation-only or also adding small missing words. Speech fillers are removed. Tags get hidden descriptions used only for classification.
+- Built a test set of 20 made-up Entries, and `npm run ai:eval` to score each model on them. Eddie added the Groq and Anthropic keys himself.
+- My mistakes along the way: two bugs in the test script (the first full run crashed while marking, costing about $1 of Anthropic credit), and some over-strict test expectations, which I loosened and recorded in the ADR.
+- Result: Haiku for the proofread, Sonnet for Tags, and Groq Whisper Turbo for speech. Written up as docs/decisions/0002-ai-providers.md (proposed). **Needs Eddie:** approve it, or pick differently.
