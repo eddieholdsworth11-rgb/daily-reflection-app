@@ -6,10 +6,13 @@ import { useOffline } from "next/offline";
 import { useActionState, useEffect, useState } from "react";
 import { isInBackfillWindow } from "@/server/journal/day";
 import { SCORE_NAMES, type Tag } from "@/server/journal/entry";
+import type { Streak } from "@/server/journal/streak";
 import { formatDay } from "../_shared/format-day";
 import { saveTodayEntry, type SavedValues, type SaveState } from "./actions";
 import { ScoreSlider } from "./score-slider";
+import { StreakLine } from "./streak-line";
 import { TagChips } from "./tag-chips";
+import { TidyUp } from "./tidy-up";
 import { useDayEnded } from "./use-day-ended";
 import { useDraft } from "./use-draft";
 
@@ -31,11 +34,15 @@ type Props = {
   tagOptions: Tag[];
   // What the database holds for this Day; updatedAt is "" when there is no Entry yet.
   initial: SavedValues;
+  // Today's screen shows the streak; a late Entry's form does not.
+  streak?: Streak;
+  // Whether an AI provider is configured, so Tidy up can be offered.
+  tidyAvailable?: boolean;
 };
 
 const idle: SaveState = { status: "idle" };
 
-export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, initial }: Props) {
+export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, initial, streak, tidyAvailable = false }: Props) {
   const router = useRouter();
   const offline = useOffline();
   const [state, action, pending] = useActionState(saveTodayEntry, idle);
@@ -112,6 +119,10 @@ export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, 
         </div>
       ))}
 
+      {streak && (
+        <StreakLine streak={streak} savedToday={streak.todayDone || lastSaved.updatedAt !== ""} justSaved={state.status === "saved"} />
+      )}
+
       <label className="field">
         <span>How was your Day?</span>
         <textarea
@@ -179,6 +190,17 @@ export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, 
             {pending ? (offline ? "Waiting for signal…" : "Saving…") : mode === "today" ? "Save" : "Save late Entry"}
           </button>
         </>
+      )}
+
+      {mode === "today" && !changedElsewhere && (
+        <TidyUp
+          // Starts again whenever a new version is saved, as changed words clear the Journal version.
+          key={lastSaved.updatedAt}
+          date={date}
+          journalVersion={lastSaved.journalVersion}
+          available={tidyAvailable}
+          ready={lastSaved.updatedAt !== "" && !unsaved && !pending && lastSaved.rawText.trim() !== ""}
+        />
       )}
     </form>
   );

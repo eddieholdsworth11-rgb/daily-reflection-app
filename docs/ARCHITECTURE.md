@@ -34,6 +34,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 | `src/app/_shared/` | Small pieces used by several screens: telling the server the device's timezone, registering the service worker, formatting a Day. |
 | `public/sw.js` | The service worker: keeps the app's code and the last Entry screen on the device (see below). Files in `public/` are served as they are. |
 | `src/server/journal/` | The journal itself: the rules, the server interface and the database code. See below. |
+| `src/server/ai/` | The AI behind Tidy up: the proofread prompt, the Claude Haiku call, and a local stand-in for when no key is set. |
 | `src/server/composition.ts` | Plugs the real services into the journal for each request. |
 | `src/server/database.types.ts` | TypeScript types for the database tables, generated from the migrations by `npm run db:types`. Never edited by hand. |
 | `src/lib/supabase/` | Creates a Supabase connection that acts as the signed-in user, for server code. |
@@ -48,7 +49,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 
 ## The server interface and its layers
 
-Everything the app does with the journal goes through one interface, `createJournal` in `src/server/journal/journal.ts`. It has `getDay`, `saveEntry`, `listDays`, `exportCsv` and the Tag operations so far; `isNudgeDue`, `transcribe` and the reminder settings from `docs/SPEC.md` join it in later tickets. Screens and tests both call it, so tests check exactly what the app does.
+Everything the app does with the journal goes through one interface, `createJournal` in `src/server/journal/journal.ts`. It has `getDay`, `saveEntry`, `listDays`, `exportCsv`, `streak`, `tidyUp`, and the Tag, reminder and Tidy up settings operations; `transcribe` joins it with voice entry (ticket 13). Screens and tests both call it, so tests check exactly what the app does.
 
 ```
  Screen (src/app/page.tsx, _entry/)
@@ -60,8 +61,9 @@ Everything the app does with the journal goes through one interface, `createJour
      │  talks to the outside only through ports (journal/ports.ts):
      ├── EntryRepository  ─► supabase-entry-repository.ts ─► Supabase, as the signed-in user
      ├── TagRepository    ─► supabase-tag-repository.ts   ─► Supabase, as the signed-in user
+     ├── JournalSettingsRepository ─► supabase-journal-settings-repository.ts ─► Supabase
      ├── Clock            ─► the real clock (tests use a fixed one)
-     ├── AiPipeline       ─► nothing yet (ticket 10); tests have a fake
+     ├── AiPipeline       ─► src/server/ai/anthropic-pipeline.ts ─► Claude Haiku (tests have a fake)
      └── Transcriber      ─► nothing yet (ticket 13); tests have a fake
 ```
 
@@ -169,7 +171,7 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
   - **inactive**: before the first Entry, or still to come (grey).
 - The arrows step a whole week, month or year. Back only shows while there is something earlier (an Entry, or a Day that can still be backfilled); forward stops at today.
 - Searching hides the calendar and lists the matching Days instead; **Clear search** brings it back. The search box is a plain form (`/history?q=…`), so it works before the page's scripts load.
-- The journal page shows the Journal version above "Your words" (the Raw text). Until AI cleanup (ticket 11) writes one, it says it hasn't been written yet.
+- The journal page shows the Journal version above "Your words" (the Raw text). Until Eddie taps **Tidy up** (see below), it offers the button instead.
 
 ### Backfill
 
@@ -195,6 +197,34 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 - Supabase's API returns at most 1,000 rows per request. The repository reads in pages (`allPages`) for the export and for search, so a long journal is never cut short.
 - **Settings → Download my journal** opens the Export page (`/settings/export`), which has a Back link. Its **Download CSV file** link points at `/settings/export/download` (`route.ts`), which returns the file. Signed-out visitors are sent to sign-in like everywhere else.
 - On a phone the installed app opens a downloaded file full-screen with no way back, so the download link is hidden on touch screens (`@media (pointer: coarse)`). The page shows a "Feature in progress" notice instead, until ticket 16 adds a phone-friendly export through the share sheet.
+
+### Tidy up (the Journal version)
+
+Tidy up is opt-in: the AI runs only when Eddie taps **Tidy up**, never on save. Saving never waits on it.
+
+```
+ Tap Tidy up ──► tidyUpEntry (_entry/actions.ts) ──► journal.tidyUp(date)
+                   1. loads the saved Entry (it needs words)
+                   2. reads the proofread mode from Settings (journal_settings)
+                   3. sends the Raw text to the AiPipeline
+                   4. checks the reply is still a proofread (proofread-check.ts)
+                   5. stores it as journal_version, only if the Raw text hasn't changed meanwhile
+```
+
+- **The AI** (`src/server/ai/anthropic-pipeline.ts`) calls Claude Haiku 5.5 with the proofread prompt from ticket 10 (`proofread-prompt.ts`) and asks for its answer as JSON (structured output), so stray chat can't end up in the journal. The provider choice and its privacy terms are in `docs/decisions/0002-ai-providers.md`.
+- **The key.** `ANTHROPIC_API_KEY` lives in Vercel (and optionally `.env.local`). Without it, Tidy up isn't offered. Locally, `npm run env:local` sets `LOCAL_FAKE_AI=on`, which plugs in a stand-in (`local-fake-pipeline.ts`) that only capitalises and adds a full stop, so browser tests never call the real AI. The stand-in is never used on Vercel.
+- **The safety check.** A proofread barely changes the number of words. If the reply has many more or fewer words (a summary, a rewrite), it is thrown away and Eddie is told; nothing is stored.
+- **Raw text is never touched.** Tidy up works on any Entry, even an ended Day, because it only adds the Journal version beside the words.
+- **Editing the words clears the Journal version.** A database trigger (`entries_before_update`, migration `20261124000000_tidy_up.sql`) does it, so it can't be forgotten anywhere. The same trigger keeps `updated_at` (the Entry's version) unchanged when only the Journal version is written. Otherwise tidying would make an open Entry screen think another device had saved.
+- **Never logged.** Errors log only what went wrong, never the text sent or received.
+- **Settings → Tidy up** chooses "Punctuation and spelling only" (default) or "Also add small missing words" (`journal_settings`, one row per user, with row-level security).
+
+### The streak
+
+- **The rules** (`src/server/journal/streak.ts`, plain logic tested in `tests/streak.test.ts`): the streak is the number of Days in a row with an Entry, ending today, or ending yesterday while today is still open (so it lasts until midnight). Late Entries count. It also gives the best run ever.
+- **Winning it back.** If a missed Day still inside the three-Day backfill window would join the streak up with older Entries, `streak()` returns those Days. The Today screen then says "You missed Monday" with a link to its late-Entry form.
+- **On screen** (`_entry/streak-line.tsx`): shown above the text box. After Save, it counts up straight away on the device, and at milestones (3, 7, 14, 21, 30, 50, 100 … days) says so.
+- `journal.streak(timezone)` reads only the dates of Entries (`entryDates`), never their text.
 
 ### Nightly nudges
 

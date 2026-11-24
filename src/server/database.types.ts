@@ -63,6 +63,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"journal_settings": {
+                  Row: {
+                    "owner_id": string,"proofread_mode": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "owner_id"?: string,"proofread_mode"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "owner_id"?: string,"proofread_mode"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"nudge_settings": {
                   Row: {
                     "owner_id": string,"reminder_time": string,"repeat_nudges": boolean,"updated_at": string

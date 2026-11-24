@@ -88,6 +88,32 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       }
     },
 
+    async entryDates() {
+      const dates: string[] = [];
+      for (let start = 0; ; start += PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from("entries")
+          .select("entry_date")
+          .order("entry_date")
+          .range(start, start + PAGE_SIZE - 1);
+        if (error) throw new Error(`Could not list Entry dates: ${error.message}`);
+        dates.push(...data.map((row) => row.entry_date));
+        if (data.length < PAGE_SIZE) return dates;
+      }
+    },
+
+    async setJournalVersion(date, fromRawText, journalVersion) {
+      // Matches nothing if the Raw text was edited while the proofread was running.
+      const { data, error } = await supabase
+        .from("entries")
+        .update({ journal_version: journalVersion, processing_status: "processed" })
+        .eq("entry_date", date)
+        .eq("raw_text", fromRawText)
+        .select("id");
+      if (error) throw new Error(`Could not save the Journal version: ${error.message}`);
+      return data.length > 0;
+    },
+
     async firstEntryDate() {
       const { data, error } = await supabase
         .from("entries")

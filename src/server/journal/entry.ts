@@ -19,6 +19,14 @@ export type Entry = {
   updatedAt: string;
 };
 
+// How much Tidy up may change (story 16a): spelling and punctuation only, or also small missing words.
+export const PROOFREAD_MODES = ["punctuation", "small-words"] as const;
+export type ProofreadMode = (typeof PROOFREAD_MODES)[number];
+
+export type JournalSettings = { proofreadMode: ProofreadMode };
+
+export const DEFAULT_JOURNAL_SETTINGS: JournalSettings = { proofreadMode: "punctuation" };
+
 export type EntryInput = {
   date: string;
   timezone: string;
@@ -43,7 +51,12 @@ export type JournalErrorCode =
   | "tag_exists"
   | "entry_changed"
   | "invalid_reminder_time"
-  | "invalid_device";
+  | "invalid_device"
+  | "no_entry"
+  | "nothing_to_tidy"
+  | "tidy_up_unavailable"
+  | "tidy_up_failed"
+  | "invalid_setting";
 
 export class JournalError extends Error {
   constructor(

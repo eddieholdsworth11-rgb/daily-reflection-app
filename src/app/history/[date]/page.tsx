@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { journalForRequest, requestTimezone } from "@/server/composition";
 import { JournalError } from "@/server/journal/entry";
 import { EntryForm } from "../../_entry/entry-form";
+import { TidyUp } from "../../_entry/tidy-up";
 import { formatDay } from "../../_shared/format-day";
 import { Nav } from "../../_shared/nav";
 import { ScoresLine } from "../../_shared/scores-line";
@@ -44,14 +45,12 @@ async function JournalDay({ params }: Pick<PageProps<"/history/[date]">, "params
 
       {day.entry && (
         <>
-          <section aria-labelledby="journal-version">
-            <h2 id="journal-version">Journal version</h2>
-            {day.entry.journalVersion ? (
-              <p className="journal-text">{day.entry.journalVersion}</p>
-            ) : (
-              <p className="muted">Not written yet. The tidied-up version of your words will appear here.</p>
-            )}
-          </section>
+          <TidyUp
+            date={day.date}
+            journalVersion={day.entry.journalVersion}
+            available={journal.tidyUpAvailable()}
+            ready={day.entry.rawText.trim() !== ""}
+          />
           <section aria-labelledby="raw-text">
             <h2 id="raw-text">Your words</h2>
             {day.entry.rawText ? (
@@ -83,7 +82,13 @@ async function LateEntry({ date, timezone }: { date: string; timezone: string })
         timezone={timezone}
         editable
         tagOptions={activeTags}
-        initial={{ updatedAt: "", rawText: "", scores: { happiness: null, contentment: null, productivity: null }, tagIds: [] }}
+        initial={{
+          updatedAt: "",
+          rawText: "",
+          scores: { happiness: null, contentment: null, productivity: null },
+          tagIds: [],
+          journalVersion: null,
+        }}
       />
     </>
   );
