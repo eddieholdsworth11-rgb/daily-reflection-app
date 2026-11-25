@@ -91,7 +91,8 @@ test("tapping a Day opens it as a journal page", async ({ page }) => {
   await expect(page).toHaveURL(/\/history\/\d{4}-\d{2}-\d{2}$/);
   await expect(page.getByRole("heading", { name: "Your words" })).toBeVisible();
   await expect(page.locator(".journal-text")).toHaveText("First line.\nSecond line.");
-  await expect(page.getByRole("heading", { name: "Journal version" })).toBeVisible();
+  // Tidy up is offered, not run on save.
+  await expect(page.getByRole("button", { name: "Tidy up" })).toBeVisible();
   await expect(page.getByRole("article").getByText("Happiness 7")).toBeVisible();
 
   await page.getByRole("link", { name: "Edit today's Entry" }).click();

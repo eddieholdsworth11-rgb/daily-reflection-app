@@ -1,8 +1,21 @@
 import { journalToCsv } from "./csv";
 import { addDays, assertDate, assertTimezone, datesNewestFirst, isInBackfillWindow, localDate } from "./day";
-import { JournalError, normaliseTagName, SCORE_NAMES, validateEntryInput, type Entry, type EntryInput, type Tag } from "./entry";
+import {
+  DEFAULT_JOURNAL_SETTINGS,
+  JournalError,
+  normaliseTagName,
+  PROOFREAD_MODES,
+  SCORE_NAMES,
+  validateEntryInput,
+  type Entry,
+  type EntryInput,
+  type JournalSettings,
+  type Tag,
+} from "./entry";
 import { DEFAULT_NUDGE_SETTINGS, isReminderTime, type NudgeSettings } from "./nudge";
-import type { Clock, EntryRepository, NudgeSettingsRepository, PushDevice, TagRepository } from "./ports";
+import type { AiPipeline, Clock, EntryRepository, JournalSettingsRepository, NudgeSettingsRepository, PushDevice, TagRepository } from "./ports";
+import { looksLikeProofread } from "./proofread-check";
+import { streakFrom, type Streak } from "./streak";
 
 export type Day = {
   date: string;
@@ -33,11 +46,14 @@ export type JournalDeps = {
   entries: EntryRepository;
   tags: TagRepository;
   nudgeSettings: NudgeSettingsRepository;
+  journalSettings: JournalSettingsRepository;
+  // Null when no AI provider is configured, so Tidy up is unavailable.
+  ai: AiPipeline | null;
   clock: Clock;
 };
 
 // The single server interface from docs/SPEC.md. Screens and tests both go through it.
-export function createJournal({ entries, tags, nudgeSettings, clock }: JournalDeps) {
+export function createJournal({ entries, tags, nudgeSettings, journalSettings, ai, clock }: JournalDeps) {
   function today(timezone: string) {
     return localDate(clock.now(), timezone);
   }
@@ -109,6 +125,54 @@ export function createJournal({ entries, tags, nudgeSettings, clock }: JournalDe
       if (current && sameContent(current, input, activeTagIds)) return current;
       if (isBackfill) throw new JournalError("day_not_editable", "This Day already has an Entry, so it cannot be backfilled.");
       throw new JournalError("entry_changed", "This Entry was changed on another device since you opened it.");
+    },
+
+    // Days in a row with an Entry. Late Entries count, so a Backfill can save a streak.
+    async streak(timezone: string): Promise<Streak> {
+      return streakFrom(await entries.entryDates(), today(timezone));
+    },
+
+    tidyUpAvailable(): boolean {
+      return ai !== null;
+    },
+
+    // Tidy up: on request, proofreads the Entry's Raw text into its Journal version. The Raw text
+    // is never changed, so this works on any Entry, including ended Days.
+    async tidyUp(date: string): Promise<Entry> {
+      assertDate(date);
+      if (!ai) throw new JournalError("tidy_up_unavailable", "Tidy up isn't set up yet.");
+      const entry = await entries.findByDate(date);
+      if (!entry) throw new JournalError("no_entry", "Save the Entry first, then tidy it up.");
+      if (entry.rawText.trim() === "") throw new JournalError("nothing_to_tidy", "There are no words to tidy up.");
+
+      const { proofreadMode } = (await journalSettings.get()) ?? DEFAULT_JOURNAL_SETTINGS;
+      let journalVersion: string;
+      try {
+        journalVersion = (await ai.cleanup(entry.rawText, proofreadMode)).trim();
+      } catch (error) {
+        // Never log the Entry itself, only what went wrong.
+        console.error("Tidy up failed:", error instanceof Error ? error.message : error);
+        throw new JournalError("tidy_up_failed", "Couldn't tidy up right now. Your words are saved; try again in a moment.");
+      }
+      // A proofread keeps the words. Anything that looks summarised or rewritten is thrown away.
+      if (!looksLikeProofread(entry.rawText, journalVersion)) {
+        throw new JournalError("tidy_up_failed", "The tidied version changed too much, so it wasn't kept. Your words are unchanged.");
+      }
+      if (!(await entries.setJournalVersion(date, entry.rawText, journalVersion))) {
+        throw new JournalError("entry_changed", "This Entry was changed on another device. Load the latest version, then tidy up again.");
+      }
+      return (await entries.findByDate(date))!;
+    },
+
+    async journalSettings(): Promise<JournalSettings> {
+      return (await journalSettings.get()) ?? DEFAULT_JOURNAL_SETTINGS;
+    },
+
+    async saveJournalSettings(settings: JournalSettings) {
+      if (!PROOFREAD_MODES.includes(settings.proofreadMode)) {
+        throw new JournalError("invalid_setting", "Choose how much Tidy up may change.");
+      }
+      await journalSettings.save(settings);
     },
 
     // The whole journal as CSV: one row per Entry, one 0/1 column per Tag.

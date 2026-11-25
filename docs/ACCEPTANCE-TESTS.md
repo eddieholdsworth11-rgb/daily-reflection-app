@@ -42,7 +42,7 @@ Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a
 - [ ] The app opens quickly on the phone after the first visit (no long blank screen).
 
 ## 05: History and search (now the calendar from ticket 14)
-- [ ] Tap a Day: its journal page shows your words exactly as typed, with a Journal version section above them (empty until AI cleanup).
+- [ ] Tap a Day: its journal page shows your words exactly as typed, with a **Tidy up** button above them (see 11).
 - [ ] Search for a word you wrote: the calendar disappears and only matching Days appear. Search for nonsense: "No Entries match". **Clear search** brings the calendar back.
 
 ## 06: Backfill (after PR #9)
@@ -81,3 +81,19 @@ Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a
 - [ ] At 9pm with no Entry, both devices get a reminder; again at 9:30, 10:00 and 10:30.
 - [ ] Save an Entry: no more reminders that night, on either device.
 - [ ] Change the time to a few minutes from now and save: the reminder comes at the new time. Untick the repeat: only that first one comes.
+
+## 11: Tidy up (after the Tidy up PR, `npm run db:push:hosted`, and ANTHROPIC_API_KEY in Vercel)
+- [ ] Save an Entry with a few typos and no full stops. Saving does nothing else: no tidied copy appears on its own.
+- [ ] Tap **Tidy up**: within a few seconds a **Journal version** appears under Save, with spelling and punctuation fixed. The text box still shows your words exactly as typed.
+- [ ] Every word in the Journal version is yours, in your order: nothing summarised, reworded or "corrected" slang.
+- [ ] Change the words and Save: the old Journal version goes, and **Tidy up** is offered again.
+- [ ] Change only a slider and Save: the Journal version stays.
+- [ ] The journal page for a past Day offers **Tidy up** too, and shows both versions afterwards.
+- [ ] **Settings → Tidy up** → **Also add small missing words** → Save. Tidy up an Entry with a missing "to" or "the": it's added. Switch back and it isn't.
+- [ ] Without signal, Tidy up says it couldn't tidy up, and the Entry stays saved.
+
+## 17: Streak (after the Tidy up PR)
+- [ ] Today shows "N days in a row" (or "Save tonight to start your streak" on a fresh journal). Before saving tonight, it says "Save tonight to make it N+1".
+- [ ] Save tonight's Entry: the count goes up straight away. On a 3rd, 7th, 14th, 30th … Day, a short congratulation appears.
+- [ ] Skip a night. Next day, Today says you missed it and offers **Add a late Entry** to win the streak back. Add it, return to Today: the streak includes it and the note has gone.
+- [ ] After a broken streak, "Best N days" shows next to the current one.

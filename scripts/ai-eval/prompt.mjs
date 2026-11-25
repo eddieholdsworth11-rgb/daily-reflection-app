@@ -1,4 +1,5 @@
-// The one prompt that proofreads an Entry and proposes its Tags. Ticket 11 moves this into the app.
+// The one prompt that proofreads an Entry and proposes its Tags. The app uses its proofread half
+// (src/server/ai/proofread-prompt.ts); keep the two in step when either changes.
 
 const MODES = {
   punctuation:

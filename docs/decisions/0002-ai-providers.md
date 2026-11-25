@@ -1,6 +1,6 @@
 # 0002: AI providers for the Journal version, Tag proposals and speech-to-text
 
-**Date:** 2026-11-23 · **Status:** proposed (needs Eddie's approval before tickets 11–13 start)
+**Date:** 2026-11-23 · **Status:** proposed. Eddie asked on 24 November 2026 to go ahead with the AI tidy-up and speech-to-text; ticket 11 builds the proofread on Claude Haiku 5.5 as recommended here. Formal approval is the merge of that pull request.
 
 ## Decision
 | Job | Provider and model | Cost a year (one Entry a night) |

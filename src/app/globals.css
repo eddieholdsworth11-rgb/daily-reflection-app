@@ -570,3 +570,9 @@ span.cal-step {
   align-items: center;
   gap: 1rem;
 }
+
+/* The streak line on the Today screen. */
+.streak strong,
+.milestone {
+  font-weight: 600;
+}

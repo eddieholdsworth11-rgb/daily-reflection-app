@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { journalForRequest, sendTestNudge } from "@/server/composition";
-import { JournalError } from "@/server/journal/entry";
+import { JournalError, type ProofreadMode } from "@/server/journal/entry";
 
 export type TagFormState = { error?: string };
 
@@ -59,4 +59,13 @@ export async function forgetDevice(endpoint: string) {
 
 export async function sendTestReminder() {
   return sendTestNudge();
+}
+
+export type TidyUpFormState = { error?: string; saved?: boolean };
+
+export async function saveTidyUpSettings(_prev: TidyUpFormState, formData: FormData): Promise<TidyUpFormState> {
+  const journal = await journalForRequest();
+  const proofreadMode = String(formData.get("proofreadMode") ?? "") as ProofreadMode;
+  const result = await run(() => journal.saveJournalSettings({ proofreadMode }));
+  return result.error ? { error: result.error } : { saved: true };
 }

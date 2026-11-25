@@ -38,6 +38,8 @@ if (!has("VAPID_PRIVATE_KEY")) {
   kept.push(`NEXT_PUBLIC_VAPID_PUBLIC_KEY=${keys.publicKey}`, `VAPID_PRIVATE_KEY=${keys.privateKey}`);
 }
 if (!has("VAPID_SUBJECT")) kept.push("VAPID_SUBJECT=mailto:nudges@localhost.invalid");
+// Tidy up uses a local stand-in until you add a real ANTHROPIC_API_KEY (see src/server/ai/).
+if (!has("LOCAL_FAKE_AI") && !existing.some((line) => /^ANTHROPIC_API_KEY=./.test(line))) kept.push("LOCAL_FAKE_AI=on");
 if (!has("CRON_SECRET")) kept.push(`CRON_SECRET=${randomBytes(32).toString("hex")}`);
 
 const lines = [...kept, ...Object.entries(managed).map(([k, v]) => `${k}=${v}`)];

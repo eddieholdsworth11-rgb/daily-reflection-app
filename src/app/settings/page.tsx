@@ -4,6 +4,7 @@ import { journalForRequest } from "@/server/composition";
 import { Nav } from "../_shared/nav";
 import { Reminders } from "./reminders";
 import { TagSettings } from "./tag-settings";
+import { TidyUpSettings } from "./tidy-up-settings";
 
 export default function SettingsPage() {
   return (
@@ -12,6 +13,7 @@ export default function SettingsPage() {
       <h1>Settings</h1>
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <ReminderSettings />
+        <TidyUpChoice />
         <Tags />
       </Suspense>
       <section className="stack" aria-labelledby="export-heading">
@@ -33,6 +35,11 @@ async function ReminderSettings() {
   // Null until the push keys are set, which needs a redeploy on Vercel.
   const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null;
   return <Reminders settings={await journal.nudgeSettings()} vapidPublicKey={vapidPublicKey} />;
+}
+
+async function TidyUpChoice() {
+  const journal = await journalForRequest();
+  return <TidyUpSettings settings={await journal.journalSettings()} available={journal.tidyUpAvailable()} />;
 }
 
 async function Tags() {

@@ -1,6 +1,6 @@
 // What the journal needs from the outside world. Real versions are wired in
 // src/server/composition.ts; tests pass fakes.
-import type { Entry, EntryInput, Tag } from "./entry";
+import type { Entry, EntryInput, JournalSettings, ProofreadMode, Tag } from "./entry";
 import type { NudgeSettings } from "./nudge";
 
 export interface Clock {
@@ -21,6 +21,17 @@ export interface EntryRepository {
   listAll(): Promise<Entry[]>;
   // Makes the Entry's Tags exactly these, recording new ones as added manually.
   setTags(entryId: string, tagIds: string[]): Promise<void>;
+  // The date of every Entry, oldest first. Used for the streak.
+  entryDates(): Promise<string[]>;
+  // Stores the Journal version made from fromRawText. False when the Raw text has
+  // changed since, so the tidied words no longer match.
+  setJournalVersion(date: string, fromRawText: string, journalVersion: string): Promise<boolean>;
+}
+
+// The signed-in user's own settings for the journal, under row-level security.
+export interface JournalSettingsRepository {
+  get(): Promise<JournalSettings | null>;
+  save(settings: JournalSettings): Promise<void>;
 }
 
 // add and rename return null when another Tag already has that name.
@@ -69,12 +80,15 @@ export interface PushSender {
   send(device: PushDevice, message: PushMessage): Promise<"sent" | "gone">;
 }
 
-// Real implementations arrive with the AI provider (ticket 10) and voice entry (ticket 13).
+// The proofread runs on Claude Haiku (src/server/ai/); tests use a fake.
+// Tag proposals (ticket 12) join it later.
 export interface AiPipeline {
-  cleanup(rawText: string): Promise<string>;
+  // Returns the Journal version: the same words, proofread as the mode allows.
+  cleanup(rawText: string, mode: ProofreadMode): Promise<string>;
   proposeTags(rawText: string, tagList: string[]): Promise<string[]>;
 }
 
+// Arrives with voice entry (ticket 13).
 export interface Transcriber {
   transcribe(audio: Blob): Promise<string>;
 }
