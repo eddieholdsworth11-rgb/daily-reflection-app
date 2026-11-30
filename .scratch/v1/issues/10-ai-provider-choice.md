@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Typed Entry for today)
 
-**Status:** done (this PR), waiting on Eddie's approval of docs/decisions/0002-ai-providers.md
+**Status:** done (PR #16). Eddie approved docs/decisions/0002-ai-providers.md on 23 November 2026.
 
 - [x] Shortlist covers Chinese hosted application programming interfaces (APIs), open-source models on third-party hosts, and self-hosting
 - [x] Each option compared on: training on submitted data, data retention period, where data is processed and under which jurisdiction, cost per nightly Entry, and quality on a few sample Entries
