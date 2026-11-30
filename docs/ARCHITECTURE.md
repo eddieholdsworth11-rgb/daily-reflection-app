@@ -349,7 +349,7 @@ Local Supabase is many services (database, sign-in, API gateway, admin screen, t
 - Before any test runs, `tests/global-setup.ts` waits until local Supabase is sending our email template. Straight after starting, Supabase briefly still uses its default one.
 - **CI** (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, with two jobs in parallel:
   - *Lint, types and build*: does the code compile and build?
-  - *Tests against local Supabase*: starts Supabase inside the job (which applies every migration), lints the database, checks `database.types.ts` matches the migrations, then runs Vitest and Playwright (against a production build).
+  - *Tests against local Supabase*: starts Supabase inside the job (which applies every migration; it tries up to three times, as GitHub's machines sometimes have a port taken), lints the database, checks `database.types.ts` matches the migrations, then runs Vitest and Playwright (against a production build).
 
   If a run fails, the Playwright report is attached to it for 7 days. CI uses no secrets, because it never touches the hosted Supabase.
 
