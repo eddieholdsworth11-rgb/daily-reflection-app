@@ -4,6 +4,7 @@ import { journalForRequest, requestTimezone } from "@/server/composition";
 import { addDays, isInBackfillWindow } from "@/server/journal/day";
 import type { ListedDay } from "@/server/journal/journal";
 import { Nav } from "../_shared/nav";
+import { StepLink } from "../_shared/step-link";
 import {
   dayState,
   isDate,
@@ -166,17 +167,5 @@ function Calendar({
         </li>
       </ul>
     </section>
-  );
-}
-
-function StepLink({ enabled, href, label, arrow }: { enabled: boolean; href: string; label: string; arrow: string }) {
-  return enabled ? (
-    <Link href={href} className="cal-step" aria-label={label}>
-      {arrow}
-    </Link>
-  ) : (
-    <span className="cal-step" aria-hidden>
-      {arrow}
-    </span>
   );
 }

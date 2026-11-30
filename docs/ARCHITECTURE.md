@@ -29,6 +29,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 | `src/app/manifest.ts`, `src/app/icons/` | What makes the app installable: its name, start screen, full-screen mode and icons. |
 | `src/proxy.ts` | Runs before every request. Refreshes the session and sends signed-out visitors to `/sign-in`. |
 | `src/app/history/` | The History calendar (`page.tsx`, at `/history`; date maths in `calendar.ts`) and each Day's journal page (`[date]/page.tsx`, at `/history/2026-11-17`). The square brackets mean "any value here". |
+| `src/app/scores/` | The Scores chart (`/scores`): the page, the chart drawn in SVG (`scores-chart.tsx`) and its plain maths (`chart.ts`). |
 | `src/app/settings/` | The Settings screen (`/settings`): managing Tags now, the export download from ticket 08. |
 | `src/app/_entry/` | Today's Entry screen: the form, the sliders and the server action Save calls. Folders starting with `_` are not web addresses. |
 | `src/app/_shared/` | Small pieces used by several screens: telling the server the device's timezone, registering the service worker, formatting a Day. |
@@ -252,6 +253,21 @@ Tidy up is opt-in: the AI runs only when Eddie taps **Tidy up**, never on save. 
 - **Formats.** iPhones record MP4 and Chrome WebM. Both are sent as recorded.
 - **The key.** `GROQ_API_KEY` lives in Vercel (and optionally `.env.local`). Without it, the Record button isn't shown and typing works as always. Locally, `LOCAL_FAKE_AI=on` plugs in a stand-in (`local-fake-transcriber.ts`) that always hears "Um, this is what I said."
 - **Tests.** Test browsers have no microphone, so `e2e/voice.spec.ts` gives the page one that plays a tone made in the browser. The app's real recording code runs on it, in Chrome and in iPhone WebKit. A real iPhone and a real voice are checked by hand.
+
+### Scores over time
+
+```
+ /scores?view=month&date=… ──► journal.scoreSeries(range or "all")
+                                  reads only dates and the three Scores (scoresBetween), never the words
+                             ──► chart.ts works out where each point sits and where lines break
+                             ──► scores-chart.tsx draws it in SVG, at the screen's real width
+```
+
+- **Ranges.** Week, Month and Year use the History calendar's periods (`history/calendar.ts`), with ‹ › to step. All runs from the first Entry to today. The chart always spans the whole period, so a new week shows Monday to Sunday with only the Days so far filled in.
+- **Gaps, not zeros.** A Day with no Entry, or with a Score left unset, breaks that Score's line (`scoreLines`). A Day with no neighbours shows as a dot. In a week every Day gets a dot; longer ranges only dot the Days on their own, so a phone screen doesn't fill with dots.
+- **Drawn by hand.** No charting library. The three colours are CSS variables (`--series-happiness` and so on in `globals.css`), stepped separately for light and dark mode. They were checked apart for colour-blind readers, on both backgrounds, with the dataviz skill's palette checker.
+- **Reading it.** The key gives each Score's average over the range. Hovering, or the arrow keys once the chart has focus, shows every Score for the nearest Day. **Show as a table** lists every value, and links each Day to its journal page.
+- **Private.** It goes through the same signed-in connection as everything else, so row-level security keeps it to the user's own Entries. Nothing is sent anywhere else.
 
 ### The streak
 
