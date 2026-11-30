@@ -53,8 +53,17 @@ jobs:
       # Start only the Supabase services the app uses: the database (always on),
       # auth (gotrue), the API gateway (kong), the database API (postgrest) and
       # the Mailpit test inbox. Skipping the rest makes startup much faster.
+      # GitHub's machines now and then have a port already taken, or the image registry busy.
+      # Stopping and trying again gets past both; a third failure is real.
       - name: Start local Supabase
-        run: npx supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: |
+          for attempt in 1 2 3; do
+            npx supabase start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor && exit 0
+            echo "::warning::Supabase didn't start (attempt $attempt). Stopping and trying again."
+            npx supabase stop --no-backup || true
+            sleep 20
+          done
+          exit 1
       - run: npm run env:local
 
       # `supabase start` has applied every migration. These check the result.

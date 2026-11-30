@@ -4,13 +4,13 @@
 
 **Blocked by:** 07 (Tags (manual)), 14 (History calendar)
 
-**Status:** not started. Raised by Eddie on 17 November 2026 as a future feature.
+**Status:** done (this PR). Eddie chose on 30 November 2026: charts drawn by hand in the app, and no Tags on the chart for now.
 
-- [ ] A new screen (likely its own place in the top bar) with a line chart of the three Scores
-- [ ] Range buttons: week, month, year and all time, matching the History calendar's buttons
-- [ ] Days with no Entry, or a Score left unset, show as breaks in the line, not as zero
-- [ ] Charts use the app's colours, in light and dark mode
-- [ ] Tests: the right Scores for each range, unset Scores left out, another user's Scores never included
+- [x] A new screen (likely its own place in the top bar) with a line chart of the three Scores
+- [x] Range buttons: week, month, year and all time, matching the History calendar's buttons
+- [x] Days with no Entry, or a Score left unset, show as breaks in the line, not as zero
+- [x] Charts use the app's colours, in light and dark mode
+- [x] Tests: the right Scores for each range, unset Scores left out, another user's Scores never included
 
 **Decide with Eddie first:**
 - What draws the charts: a small charting library that runs entirely inside the app, or charts drawn by hand. Either way nothing is sent to an outside service. Story 40 rules out analytics and tracking tools, which report on how he uses the app; a page that charts his own Scores is a different thing and is fine.

@@ -96,3 +96,10 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
   - A big Record button sits above the text box. The phone records, and the server turns it into words with Groq's Whisper Turbo, with the fillers taken out. The words join the text box for checking before Save.
   - The audio is never stored.
   - Test browsers get a microphone that plays a tone. On this Mac, headless Chrome's own pretend microphone never answered.
+- **15 Scores over time**, on branch `15-scores-over-time` (built on 13):
+  - A Scores page charts the three Scores by week, month, year or all time, with a break in a line wherever a Score is missing.
+  - It's drawn by hand in SVG. The colours were checked for colour-blind readers in light and dark mode.
+  - I took screenshots on an iPhone-sized screen and fixed two things: the week view was squeezed to the Days so far, and the hover readout was too narrow.
+- Hosted steps for Eddie after merging: `npm run db:push:hosted` (12), and `GROQ_API_KEY` in Vercel plus a redeploy (13).
+- After #19 merged, CI showed that Playwright's WebKit on Linux can't record. It passed on my Mac's WebKit. The recording tests now skip a browser that can't record, and a new test covers that case. The fix is in #21.
+- Another app's dev server took port 3000 on this Mac mid-session, so browser tests can now run on another port (`E2E_PORT=3100`). Only the tests that follow an emailed link need 3000.

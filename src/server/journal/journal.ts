@@ -11,6 +11,7 @@ import {
   type Entry,
   type EntryInput,
   type JournalSettings,
+  type ScoredDay,
   type Tag,
 } from "./entry";
 import { DEFAULT_NUDGE_SETTINGS, isReminderTime, type NudgeSettings } from "./nudge";
@@ -52,6 +53,10 @@ export type DayList = {
 };
 
 const MAX_LISTED_DAYS = 366;
+
+// The Days a Scores chart covers, never past today, and the Scores of the Entries among them.
+// hasEarlier says whether any Entry comes before `from`, so the chart can offer to go back.
+export type ScoreSeries = { from: string; to: string; days: ScoredDay[]; hasEarlier: boolean };
 
 export type JournalDeps = {
   entries: EntryRepository;
@@ -138,6 +143,19 @@ export function createJournal({ entries, tags, nudgeSettings, journalSettings, a
       if (current && sameContent(current, input, activeTagIds)) return current;
       if (isBackfill) throw new JournalError("day_not_editable", "This Day already has an Entry, so it cannot be backfilled.");
       throw new JournalError("entry_changed", "This Entry was changed on another device since you opened it.");
+    },
+
+    // Scores over a range for the chart, or over the whole journal ("all": from the first Entry
+    // to today). Days with no Entry are simply missing, so the chart can show them as gaps.
+    async scoreSeries(range: DayRange | "all", timezone: string): Promise<ScoreSeries> {
+      const now = today(timezone);
+      const firstEntryDate = await entries.firstEntryDate();
+      const from = range === "all" ? (firstEntryDate ?? now) : range.from;
+      const to = range === "all" || range.to > now ? now : range.to;
+      assertDate(from);
+      assertDate(to);
+      const hasEarlier = firstEntryDate !== null && firstEntryDate < from;
+      return { from, to, hasEarlier, days: from > to ? [] : await entries.scoresBetween(from, to) };
     },
 
     // Days in a row with an Entry. Late Entries count, so a Backfill can save a streak.

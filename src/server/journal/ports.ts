@@ -1,6 +1,6 @@
 // What the journal needs from the outside world. Real versions are wired in
 // src/server/composition.ts; tests pass fakes.
-import type { Entry, EntryInput, JournalSettings, ProofreadMode, Tag } from "./entry";
+import type { Entry, EntryInput, JournalSettings, ProofreadMode, ScoredDay, Tag } from "./entry";
 import type { NudgeSettings } from "./nudge";
 
 export interface Clock {
@@ -24,6 +24,8 @@ export interface EntryRepository {
   setTags(entryId: string, tagIds: string[], proposedTagIds: string[]): Promise<void>;
   // The date of every Entry, oldest first. Used for the streak.
   entryDates(): Promise<string[]>;
+  // The Scores of every Entry from `from` to `to`, oldest first, without their words.
+  scoresBetween(from: string, to: string): Promise<ScoredDay[]>;
   // Stores the Journal version made from fromRawText. False when the Raw text has
   // changed since, so the tidied words no longer match.
   setJournalVersion(date: string, fromRawText: string, journalVersion: string): Promise<boolean>;

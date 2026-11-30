@@ -4,7 +4,10 @@ import { loadEnv } from "vite";
 // Browser tests run the real app against the local Supabase instance.
 Object.assign(process.env, loadEnv("test", process.cwd(), ""));
 
-const baseURL = "http://localhost:3000";
+// E2E_PORT runs the tests on another port when 3000 is busy with something else. Tests that
+// follow an emailed link need 3000, as that's where the link points.
+const port = process.env.E2E_PORT ?? "3000";
+const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -17,7 +20,7 @@ export default defineConfig({
     { name: "iphone", use: { ...devices["iPhone 15"] } },
   ],
   webServer: {
-    command: process.env.CI ? "npm run build && npm run start" : "npm run dev",
+    command: process.env.CI ? `npm run build && npm run start -- -p ${port}` : `npm run dev -- -p ${port}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

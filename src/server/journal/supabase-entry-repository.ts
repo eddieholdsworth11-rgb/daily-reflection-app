@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../database.types";
-import type { Entry, EntryInput } from "./entry";
+import type { Entry, EntryInput, ScoredDay } from "./entry";
 import type { EntryRepository } from "./ports";
 
 // Each Entry comes with its Tags, through the entry_tags table.
@@ -105,6 +105,25 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
         if (error) throw new Error(`Could not list Entry dates: ${error.message}`);
         dates.push(...data.map((row) => row.entry_date));
         if (data.length < PAGE_SIZE) return dates;
+      }
+    },
+
+    async scoresBetween(from, to) {
+      const days: ScoredDay[] = [];
+      for (let start = 0; ; start += PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from("entries")
+          .select("entry_date, happiness, contentment, productivity")
+          .gte("entry_date", from)
+          .lte("entry_date", to)
+          .order("entry_date")
+          .range(start, start + PAGE_SIZE - 1);
+        if (error) throw new Error(`Could not list Scores: ${error.message}`);
+        days.push(...data.map(({ entry_date, happiness, contentment, productivity }) => ({
+          date: entry_date,
+          scores: { happiness, contentment, productivity },
+        })));
+        if (data.length < PAGE_SIZE) return days;
       }
     },
 

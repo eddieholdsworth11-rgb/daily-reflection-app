@@ -113,3 +113,11 @@ Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a
 - [ ] Fix anything misheard, then Save. Tag suggestions appear for what you said.
 - [ ] Record on the laptop too (the browser asks for the microphone once).
 - [ ] Turn the microphone off for the app in iPhone Settings, then tap Record: it says the microphone is off and to type instead.
+
+## 15: Scores over time (after the Scores PR)
+- [ ] The top bar reads Today · History · Scores · Settings. **Scores** opens on this month: three lines (Happiness blue, Contentment orange, Productivity green) with each one's average in the key.
+- [ ] A Day with no Entry, or with a Score left unset, is a break in that line, never a dip to the bottom.
+- [ ] **Week**, **Month**, **Year** and **All** switch the range. ‹ › step back and forward like History, and › is greyed out on the current period.
+- [ ] On the laptop, hovering the chart shows the date and all three Scores for the nearest Day. On the iPhone, tap and drag across it.
+- [ ] **Show as a table** lists every Day's Scores, and each Day links to its journal page.
+- [ ] Switch the iPhone to dark mode: the chart's colours change with it and stay easy to tell apart.

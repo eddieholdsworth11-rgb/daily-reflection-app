@@ -4,6 +4,9 @@ export type ScoreName = (typeof SCORE_NAMES)[number];
 // null means Eddie left that Score unset.
 export type Scores = Record<ScoreName, number | null>;
 
+// One Day's Scores, without its words: what the Scores chart needs.
+export type ScoredDay = { date: string; scores: Scores };
+
 // description says what counts as the Tag. Only Settings shows it; Tag suggestions read it.
 export type Tag = { id: string; name: string; description: string; isRetired: boolean };
 
