@@ -101,3 +101,5 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
   - It's drawn by hand in SVG. The colours were checked for colour-blind readers in light and dark mode.
   - I took screenshots on an iPhone-sized screen and fixed two things: the week view was squeezed to the Days so far, and the hover readout was too narrow.
 - Hosted steps for Eddie after merging: `npm run db:push:hosted` (12), and `GROQ_API_KEY` in Vercel plus a redeploy (13).
+- After #19 merged, CI showed that Playwright's WebKit on Linux can't record. It passed on my Mac's WebKit. The recording tests now skip a browser that can't record, and a new test covers that case. The fix is in #21.
+- Another app's dev server took port 3000 on this Mac mid-session, so browser tests can now run on another port (`E2E_PORT=3100`). Only the tests that follow an emailed link need 3000.

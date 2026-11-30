@@ -252,7 +252,7 @@ Tidy up is opt-in: the AI runs only when Eddie taps **Tidy up**, never on save. 
 - **Size.** The recorder records at 32 kbit/s and stops at ten minutes (about 2.4 MB). A recording goes up as one Server Action, whose size limit is raised to 4.4 MB in `next.config.ts`, inside Vercel's 4.5 MB limit for a request.
 - **Formats.** iPhones record MP4 and Chrome WebM. Both are sent as recorded.
 - **The key.** `GROQ_API_KEY` lives in Vercel (and optionally `.env.local`). Without it, the Record button isn't shown and typing works as always. Locally, `LOCAL_FAKE_AI=on` plugs in a stand-in (`local-fake-transcriber.ts`) that always hears "Um, this is what I said."
-- **Tests.** Test browsers have no microphone, so `e2e/voice.spec.ts` gives the page one that plays a tone made in the browser. The app's real recording code runs on it, in Chrome and in iPhone WebKit. A real iPhone and a real voice are checked by hand.
+- **Tests.** Test browsers have no microphone, so `e2e/voice.spec.ts` gives the page one that plays a tone made in the browser. The app's real recording code runs on it in Chrome, and in iPhone WebKit on a Mac. Playwright's WebKit on Linux (CI's iPhone tests) can't record at all, so the recording tests skip there, and a separate test checks that a browser without recording hides the button and still saves typed Entries. A real iPhone and a real voice are checked by hand.
 
 ### Scores over time
 
