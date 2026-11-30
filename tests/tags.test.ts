@@ -60,7 +60,7 @@ describe("Tags", () => {
     const tags = await journalFor(user).listTags();
     expect(tags.at(-1)).toMatchObject({ name: "alcohol", isRetired: true });
     const past = await on("2026-11-17", user).getDay("2026-11-16", "UTC");
-    expect(past.entry?.tags).toEqual([{ id: alcohol, name: "alcohol", isRetired: true }]);
+    expect(past.entry?.tags).toMatchObject([{ id: alcohol, name: "alcohol", isRetired: true }]);
     const { days } = await on("2026-11-17", user).listDays({ from: "2026-11-16", to: "2026-11-16" }, "UTC");
     expect(days[0].entry?.tags.map((t) => t.name)).toEqual(["alcohol"]);
   });
@@ -102,7 +102,7 @@ describe("Tags", () => {
     expect((await journal.listTags()).at(-1)?.name).toBe("cold swim");
 
     await on("2026-11-16", user).saveEntry(save("2026-11-16", [added.id]));
-    await journal.renameTag(added.id, "sea swim");
+    await journal.updateTag(added.id, { name: "sea swim", description: "" });
     const past = await on("2026-11-17", user).getDay("2026-11-16", "UTC");
     expect(past.entry?.tags.map((t) => t.name)).toEqual(["sea swim"]);
   });
@@ -113,7 +113,7 @@ describe("Tags", () => {
     await expect(journal.addTag("   ")).rejects.toMatchObject({ code: "invalid_tag_name" });
     await expect(journal.addTag("x".repeat(41))).rejects.toMatchObject({ code: "invalid_tag_name" });
     const outdoors = (await journal.listTags()).find((t) => t.name === "outdoors")!;
-    await expect(journal.renameTag(outdoors.id, "EXERCISE")).rejects.toMatchObject({ code: "tag_exists" });
+    await expect(journal.updateTag(outdoors.id, { name: "EXERCISE", description: "" })).rejects.toMatchObject({ code: "tag_exists" });
   });
 
   it("refuses Tag ids that are not the user's", async () => {

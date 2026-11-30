@@ -4,10 +4,10 @@ import type { Entry, EntryInput } from "./entry";
 import type { EntryRepository } from "./ports";
 
 // Each Entry comes with its Tags, through the entry_tags table.
-const WITH_TAGS = "*, entry_tags(tags(id, name, is_retired, position))";
+const WITH_TAGS = "*, entry_tags(tags(id, name, description, is_retired, position))";
 
 type EntryRow = Database["public"]["Tables"]["entries"]["Row"] & {
-  entry_tags: { tags: { id: string; name: string; is_retired: boolean; position: number } | null }[];
+  entry_tags: { tags: { id: string; name: string; description: string; is_retired: boolean; position: number } | null }[];
 };
 
 // Expects a client signed in as the user, so row-level security applies.
@@ -65,7 +65,7 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       return allPages(() => supabase.from("entries").select(WITH_TAGS).order("entry_date"));
     },
 
-    async setTags(entryId, tagIds) {
+    async setTags(entryId, tagIds, proposedTagIds) {
       const { data: current, error: readError } = await supabase
         .from("entry_tags")
         .select("tag_id")
@@ -83,7 +83,13 @@ export function createSupabaseEntryRepository(supabase: SupabaseClient<Database>
       if (added.length) {
         const { error } = await supabase
           .from("entry_tags")
-          .insert(added.map((tag_id) => ({ entry_id: entryId, tag_id, source: "manual" })));
+          .insert(
+            added.map((tag_id) => ({
+              entry_id: entryId,
+              tag_id,
+              source: proposedTagIds.includes(tag_id) ? ("proposed_confirmed" as const) : ("manual" as const),
+            })),
+          );
         if (error) throw new Error(`Could not add Tags: ${error.message}`);
       }
     },
@@ -169,7 +175,7 @@ function toEntry(row: EntryRow): Entry {
     tags: row.entry_tags
       .flatMap(({ tags }) => (tags ? [tags] : []))
       .sort((a, b) => a.position - b.position)
-      .map(({ id, name, is_retired }) => ({ id, name, isRetired: is_retired })),
+      .map(({ id, name, description, is_retired }) => ({ id, name, description, isRetired: is_retired })),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

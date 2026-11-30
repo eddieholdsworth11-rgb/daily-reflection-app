@@ -15,6 +15,7 @@ import { TagChips } from "./tag-chips";
 import { TidyUp } from "./tidy-up";
 import { useDayEnded } from "./use-day-ended";
 import { useDraft } from "./use-draft";
+import { useTagSuggestions } from "./use-tag-suggestions";
 
 // One-line definitions from CONTEXT.md, so Happiness and Contentment stay distinct.
 const SCORES = [
@@ -36,13 +37,13 @@ type Props = {
   initial: SavedValues;
   // Today's screen shows the streak; a late Entry's form does not.
   streak?: Streak;
-  // Whether an AI provider is configured, so Tidy up can be offered.
-  tidyAvailable?: boolean;
+  // Whether an AI provider is configured, so Tidy up and Tag suggestions can be offered.
+  aiAvailable?: boolean;
 };
 
 const idle: SaveState = { status: "idle" };
 
-export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, initial, streak, tidyAvailable = false }: Props) {
+export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, initial, streak, aiAvailable = false }: Props) {
   const router = useRouter();
   const offline = useOffline();
   const [state, action, pending] = useActionState(saveTodayEntry, idle);
@@ -78,6 +79,7 @@ export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, 
 
   const dayEnded = useDayEnded(date, timezone) && mode === "today";
   const locked = !editable || dayEnded || (state.status === "error" && state.code === "day_not_editable");
+  const tagSuggestions = useTagSuggestions(aiAvailable && !locked);
   const changedElsewhere = state.status === "error" && state.code === "entry_changed";
 
   // A late Entry is saved once, then the page shows it as a read-only journal page.
@@ -131,6 +133,7 @@ export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, 
           value={rawText}
           readOnly={locked}
           onChange={(e) => setRawText(e.target.value)}
+          onBlur={() => tagSuggestions.suggestFor(rawText)}
         />
       </label>
       {SCORES.map(({ name, label, definition }) => (
@@ -144,7 +147,14 @@ export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, 
           onChange={(value) => setScores((current) => ({ ...current, [name]: value }))}
         />
       ))}
-      <TagChips options={tagOptions} selected={tagIds} disabled={locked} onChange={setTagIds} />
+      <TagChips
+        options={tagOptions}
+        selected={tagIds}
+        suggested={tagSuggestions.suggested}
+        offered={tagSuggestions.offered}
+        disabled={locked}
+        onChange={setTagIds}
+      />
 
       {locked ? (
         <>
@@ -198,7 +208,7 @@ export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, 
           key={lastSaved.updatedAt}
           date={date}
           journalVersion={lastSaved.journalVersion}
-          available={tidyAvailable}
+          available={aiAvailable}
           ready={lastSaved.updatedAt !== "" && !unsaved && !pending && lastSaved.rawText.trim() !== ""}
         />
       )}

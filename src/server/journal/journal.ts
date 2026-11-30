@@ -3,6 +3,7 @@ import { addDays, assertDate, assertTimezone, datesNewestFirst, isInBackfillWind
 import {
   DEFAULT_JOURNAL_SETTINGS,
   JournalError,
+  normaliseTagDescription,
   normaliseTagName,
   PROOFREAD_MODES,
   SCORE_NAMES,
@@ -47,7 +48,7 @@ export type JournalDeps = {
   tags: TagRepository;
   nudgeSettings: NudgeSettingsRepository;
   journalSettings: JournalSettingsRepository;
-  // Null when no AI provider is configured, so Tidy up is unavailable.
+  // Null when no AI provider is configured, so Tidy up and Tag suggestions are unavailable.
   ai: AiPipeline | null;
   clock: Clock;
 };
@@ -116,7 +117,7 @@ export function createJournal({ entries, tags, nudgeSettings, journalSettings, a
         : await entries.create(input, { isLate: isBackfill });
       if (saved) {
         const keptRetired = saved.tags.filter((tag) => tag.isRetired).map((tag) => tag.id);
-        await entries.setTags(saved.id, [...activeTagIds, ...keptRetired]);
+        await entries.setTags(saved.id, [...activeTagIds, ...keptRetired], input.proposedTagIds ?? []);
         return (await entries.findByDate(input.date))!;
       }
 
@@ -132,7 +133,8 @@ export function createJournal({ entries, tags, nudgeSettings, journalSettings, a
       return streakFrom(await entries.entryDates(), today(timezone));
     },
 
-    tidyUpAvailable(): boolean {
+    // Whether an AI provider is configured, for Tidy up and Tag suggestions.
+    aiAvailable(): boolean {
       return ai !== null;
     },
 
@@ -164,6 +166,26 @@ export function createJournal({ entries, tags, nudgeSettings, journalSettings, a
       return (await entries.findByDate(date))!;
     },
 
+    // Suggests active Tags for words that are not saved yet, so they can be offered on the Entry
+    // screen before Save. Only ids from the user's own active Tags come back.
+    async proposeTags(rawText: string): Promise<string[]> {
+      if (!ai) throw new JournalError("tag_proposals_unavailable", "Tag suggestions aren't set up yet.");
+      const words = rawText.trim();
+      const active = (await tags.list()).filter((tag) => !tag.isRetired);
+      if (!words || !active.length) return [];
+
+      let proposed: string[];
+      try {
+        proposed = await ai.proposeTags(words, active.map(({ id, name, description }) => ({ id, name, description })));
+      } catch (error) {
+        // Never log the Entry itself, only what went wrong.
+        console.error("Tag suggestions failed:", error instanceof Error ? error.message : error);
+        throw new JournalError("tag_proposals_failed", "Couldn't suggest Tags right now. You can still choose them yourself.");
+      }
+      const activeIds = new Set(active.map((tag) => tag.id));
+      return [...new Set(proposed)].filter((id) => activeIds.has(id));
+    },
+
     async journalSettings(): Promise<JournalSettings> {
       return (await journalSettings.get()) ?? DEFAULT_JOURNAL_SETTINGS;
     },
@@ -193,10 +215,14 @@ export function createJournal({ entries, tags, nudgeSettings, journalSettings, a
       return added;
     },
 
-    async renameTag(id: string, name: string): Promise<Tag> {
-      const renamed = await tags.rename(id, normaliseTagName(name));
-      if (!renamed) throw new JournalError("tag_exists", "You already have a Tag with that name.");
-      return renamed;
+    // Renames a Tag and sets what counts as it. Past Entries follow the new name.
+    async updateTag(id: string, changes: { name: string; description: string }): Promise<Tag> {
+      const updated = await tags.update(id, {
+        name: normaliseTagName(changes.name),
+        description: normaliseTagDescription(changes.description),
+      });
+      if (!updated) throw new JournalError("tag_exists", "You already have a Tag with that name.");
+      return updated;
     },
 
     // Retired Tags stop appearing as chips but stay on the Entries that have them.

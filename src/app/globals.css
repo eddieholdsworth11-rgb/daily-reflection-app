@@ -293,6 +293,16 @@ h2 {
   color: var(--foreground);
 }
 
+/* Suggested by the AI from the words: dashed until tapped. */
+.chip[data-suggested] {
+  border-style: dashed;
+  border-color: var(--accent);
+}
+
+.suggested-mark {
+  margin-right: 0.25rem;
+}
+
 .chip[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
@@ -319,6 +329,12 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+.tag-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .tag-rename {
@@ -575,4 +591,14 @@ span.cal-step {
 .streak strong,
 .milestone {
   font-weight: 600;
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

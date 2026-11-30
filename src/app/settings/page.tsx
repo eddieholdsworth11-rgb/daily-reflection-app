@@ -39,12 +39,12 @@ async function ReminderSettings() {
 
 async function TidyUpChoice() {
   const journal = await journalForRequest();
-  return <TidyUpSettings settings={await journal.journalSettings()} available={journal.tidyUpAvailable()} />;
+  return <TidyUpSettings settings={await journal.journalSettings()} available={journal.aiAvailable()} />;
 }
 
 async function Tags() {
   const journal = await journalForRequest();
   const tags = await journal.listTags();
-  // Remount the rows when names change, so each rename box shows the saved name.
-  return <TagSettings key={tags.map((t) => `${t.id}:${t.name}:${t.isRetired}`).join()} tags={tags} />;
+  // Remount the rows when a Tag changes, so each box shows what was saved.
+  return <TagSettings key={JSON.stringify(tags)} tags={tags} />;
 }

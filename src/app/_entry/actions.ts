@@ -30,6 +30,7 @@ export async function saveTodayEntry(_prev: SaveState, formData: FormData): Prom
       rawText: String(formData.get("rawText") ?? "").replaceAll("\r\n", "\n"),
       expectedUpdatedAt: String(formData.get("expectedUpdatedAt") ?? "") || null,
       tagIds: formData.getAll("tagIds").map(String),
+      proposedTagIds: formData.getAll("proposedTagIds").map(String),
     });
     const tagIds = entry.tags.filter((tag) => !tag.isRetired).map((tag) => tag.id);
     return {
@@ -41,6 +42,18 @@ export async function saveTodayEntry(_prev: SaveState, formData: FormData): Prom
     // Never log the Entry itself, only what went wrong.
     console.error("Saving the Entry failed:", error instanceof Error ? error.message : error);
     return { status: "error", message: "Could not save. Try again in a moment." };
+  }
+}
+
+// Tag suggestions for words that may not be saved yet. Any failure just means no suggestions.
+export async function suggestTags(rawText: string): Promise<string[]> {
+  try {
+    const journal = await journalForRequest();
+    return await journal.proposeTags(rawText);
+  } catch (error) {
+    // The journal has already logged what went wrong with the AI.
+    if (!(error instanceof JournalError)) console.error("Tag suggestions failed:", error instanceof Error ? error.message : error);
+    return [];
   }
 }
 

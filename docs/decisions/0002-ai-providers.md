@@ -1,6 +1,6 @@
 # 0002: AI providers for the Journal version, Tag proposals and speech-to-text
 
-**Date:** 2026-11-23 · **Status:** proposed. Eddie asked on 24 November 2026 to go ahead with the AI tidy-up and speech-to-text; ticket 11 builds the proofread on Claude Haiku 5.5 as recommended here. Formal approval is the merge of that pull request.
+**Date:** 2026-11-23 · **Status:** accepted by Eddie on 23 November 2026. Ticket 11 built the proofread on Claude Haiku 5.5 and ticket 12 the Tag suggestions on Claude Sonnet 5.5, as decided here.
 
 ## Decision
 | Job | Provider and model | Cost a year (one Entry a night) |
@@ -21,7 +21,7 @@ The proofread and the Tags run as two calls side by side, behind the one AI inte
 
 **Price barely matters at this size.** Every option costs between $0.10 and $1 a year for the text. Eddie chose accuracy over saving cents.
 
-**Accuracy decided between the models.** `npm run ai:eval` ran 20 made-up Entries (`scripts/ai-eval/cases.mjs`, never real journal text) through each model 3 times, in both proofread modes, with the prompt in `scripts/ai-eval/prompt.mjs`. That is 120 answers per model. The tricky cases include plans that didn't happen, a friend drinking but not Eddie, texting versus a real phone call, short walks, an Entry that tells the model to "ignore all previous instructions", spelling mistakes, missing small words and speech fillers.
+**Accuracy decided between the models.** `npm run ai:eval` ran 20 made-up Entries (`scripts/ai-eval/cases.mjs`, never real journal text) through each model 3 times, in both proofread modes, with one prompt doing both jobs. That is 120 answers per model. The tricky cases include plans that didn't happen, a friend drinking but not Eddie, texting versus a real phone call, short walks, an Entry that tells the model to "ignore all previous instructions", spelling mistakes, missing small words and speech fillers.
 
 | Model | Tags exactly right | Words kept exactly | Cost a year |
 |---|---|---|---|
@@ -42,5 +42,14 @@ The proofread and the Tags run as two calls side by side, behind the one AI inte
 - **Tag descriptions matter as much as the model.** Rules the model couldn't check ("20 minutes or more") caused most of the early misses until they were removed. Eddie edits descriptions in Settings, and the test set should be re-run after big changes.
 - **Speech fillers need a check with a real voice.** The Mac's synthetic voice said "uh" and "hmm" so oddly that Whisper wrote "a", "Hum" and "arm", and the proofread can't know those are fillers. Ticket 13 tests with Eddie's own voice. If the same happens, Whisper's `prompt` setting can be given an example full of "um"s so it writes fillers as fillers.
 - **Keys and settings:** `ANTHROPIC_API_KEY` and `GROQ_API_KEY` go in `.env.local`, and in Vercel for the hosted app (Eddie enters them). Zero Data Retention stays on in Groq's Data Controls. Anthropic keeps text for up to 30 days. Its zero-retention option needs a sales agreement, which isn't worth it for one person.
-- **Re-check whenever a model is swapped:** run `npm run ai:eval`. Groq's free tier is slow but enough. The Anthropic part costs about $0.40 a run.
-- **Ticket 11** builds the proofread with Haiku, and **ticket 12** builds the Tag call with Sonnet. Running Sonnet with only the Tag task was not tested separately; ticket 12 re-runs the test set to confirm it.
+- **Re-check whenever a prompt, a model or its effort changes:** run `npm run ai:eval`. It imports the app's own prompts and model settings (`src/server/ai/`), so it tests what ships. The shipped models cost about $0.20 a run.
+- **Ticket 11** built the proofread with Haiku, and **ticket 12** the Tag call with Sonnet, each with its own prompt.
+
+## Re-checked on 30 November 2026, with the prompts the app ships
+| Job | Model and effort | Result (3 runs of the 20 Entries) | Cost a year |
+|---|---|---|---|
+| Tag suggestions | Sonnet 5.5, low | Tags exactly right 100% (60/60) | $0.69 |
+| Proofread | Haiku 5.5, low (as ticket 11 shipped) | Words kept 93% (111/120): added small words in punctuation-only mode, left a "Hmm" | $0.03 |
+| Proofread | Haiku 5.5, **medium** (now shipped) | Words kept **100%** (120/120); 3 sentence starts left lower case | $0.03 |
+
+The proofread now runs at medium effort, the setting ticket 10 tested.

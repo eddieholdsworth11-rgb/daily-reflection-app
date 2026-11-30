@@ -96,7 +96,7 @@ describe("Tidy up", () => {
     await expect(journal.tidyUp(today.date)).rejects.toMatchObject({ code: "nothing_to_tidy" });
 
     const withoutAi = journalFor(user, { ai: null });
-    expect(withoutAi.tidyUpAvailable()).toBe(false);
+    expect(withoutAi.aiAvailable()).toBe(false);
     await expect(withoutAi.tidyUp(today.date)).rejects.toMatchObject({ code: "tidy_up_unavailable" });
   });
 

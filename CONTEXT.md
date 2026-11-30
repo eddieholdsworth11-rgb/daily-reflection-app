@@ -29,7 +29,10 @@ Output achieved against what was intended for the Day. Scored 1 to 10.
 One of the three numbers (Happiness, Contentment, Productivity) given to a Day.
 
 **Tag**:
-A label for something that happened or was done in a Day (for example exercise, reading, deep work, outside comfort zone). Tags are the inputs to the later analysis.
+A label for something that happened or was done in a Day (for example exercise, reading, deep work, outside comfort zone). Tags are the inputs to the later analysis. Each Tag has a description of what counts as it, which only Settings shows.
+
+**Suggested Tag**:
+A Tag the AI thinks fits an Entry's words, judged by its description. It is offered on the Entry screen and only joins the Entry when Eddie taps it ("proposed and confirmed").
 
 **Nudge**:
 A reminder that repeats until the Day has an Entry, then stops on every device.

@@ -16,7 +16,7 @@
     "db:types": "supabase gen types typescript > src/server/database.types.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "ai:eval": "node --env-file-if-exists=.env.local scripts/ai-eval/run.mjs"
+    "ai:eval": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env.local scripts/ai-eval/run.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.4.0",

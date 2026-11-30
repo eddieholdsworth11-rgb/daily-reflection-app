@@ -1,23 +1,33 @@
-import type { AiPipeline, Clock, Transcriber } from "@/server/journal/ports";
+import type { AiPipeline, Clock, TagToPropose, Transcriber } from "@/server/journal/ports";
 
 export function fixedClock(iso: string): Clock {
   return { now: () => new Date(iso) };
 }
 
-// Returns fixed outputs, or fails every call when `failing` is set. `cleanup` capitalises the
-// first letter and ends with a full stop, and says which mode it was asked for through `calls`.
-// `reply` replaces what cleanup returns, e.g. to act like a model that summarised.
-export function fakeAiPipeline({ failing = false, reply }: { failing?: boolean; reply?: string } = {}) {
+// Returns fixed outputs, or fails every call when `failing` is set.
+// - cleanup capitalises the first letter and ends with a full stop. `reply` replaces what it
+//   returns, e.g. to act like a model that summarised.
+// - proposeTags suggests every Tag whose name appears in the words. `proposals` replaces the
+//   ids it returns, e.g. to act like a model that made one up.
+// `calls` and `tagCalls` record what the AI was asked.
+export function fakeAiPipeline({ failing = false, reply, proposals }: { failing?: boolean; reply?: string; proposals?: string[] } = {}) {
   const fail = () => Promise.reject(new Error("Fake AI is down"));
   const calls: { rawText: string; mode: string }[] = [];
-  const pipeline: AiPipeline & { calls: typeof calls } = {
+  const tagCalls: { rawText: string; tags: TagToPropose[] }[] = [];
+  const pipeline: AiPipeline & { calls: typeof calls; tagCalls: typeof tagCalls } = {
     calls,
+    tagCalls,
     cleanup: (rawText, mode) => {
       calls.push({ rawText, mode });
       if (failing) return fail();
       return Promise.resolve(reply ?? `${rawText.charAt(0).toUpperCase()}${rawText.slice(1).replace(/[.\s]*$/, "")}.`);
     },
-    proposeTags: (_rawText, tagList) => (failing ? fail() : Promise.resolve(tagList.slice(0, 1))),
+    proposeTags: (rawText, tags) => {
+      tagCalls.push({ rawText, tags });
+      if (failing) return fail();
+      const named = tags.filter((tag) => rawText.toLowerCase().includes(tag.name)).map((tag) => tag.id);
+      return Promise.resolve(proposals ?? named);
+    },
   };
   return pipeline;
 }
