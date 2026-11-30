@@ -1,6 +1,7 @@
 // Runs the made-up Entries through the AI with the prompts the app ships, and scores the answers.
 //   npm run ai:eval                                   both jobs, on the app's models, 3 runs each
 //   npm run ai:eval -- --job tags --models sonnet,haiku --runs 1
+//   npm run ai:eval -- --job proofread --effort medium   try another effort on Claude models
 //   npm run ai:eval -- --speech                       speech-to-text check (Groq Whisper)
 import Anthropic from "@anthropic-ai/sdk";
 import { execFileSync } from "node:child_process";
@@ -72,8 +73,8 @@ async function textCheck() {
           console.log(`Skipping ${name}: no ${model.provider.toUpperCase()}_API_KEY in .env.local`);
           return null;
         }
-        // The app's own effort setting when this is the model it ships with.
-        const effort = model.id === job.shipped.id ? job.shipped.effort : undefined;
+        // --effort, else the app's own setting when this is the model it ships with.
+        const effort = option("effort", model.id === job.shipped.id ? job.shipped.effort : undefined);
         const right = Object.fromEntries(Object.keys(job.checks).map((check) => [check, 0]));
         const score = { calls: 0, broken: 0, inputTokens: 0, outputTokens: 0, ms: 0 };
 
