@@ -10,6 +10,8 @@ import { createSupabaseTagRepository } from "./journal/supabase-tag-repository";
 import { createSupabaseJournalSettingsRepository } from "./journal/supabase-journal-settings-repository";
 import { anthropicPipelineFromEnv } from "./ai/anthropic-pipeline";
 import { localFakePipelineFromEnv } from "./ai/local-fake-pipeline";
+import { groqTranscriberFromEnv } from "./speech/groq-transcriber";
+import { localFakeTranscriberFromEnv } from "./speech/local-fake-transcriber";
 import { createNudger, NUDGE_MESSAGE } from "./journal/nudger";
 import { createSupabaseNudgeRepository } from "./journal/supabase-nudge-repository";
 import { createWebPushSender, vapidKeysFromEnv } from "./push/web-push-sender";
@@ -24,6 +26,7 @@ export async function journalForRequest() {
     nudgeSettings: createSupabaseNudgeSettingsRepository(supabase),
     journalSettings: createSupabaseJournalSettingsRepository(supabase),
     ai: anthropicPipelineFromEnv() ?? localFakePipelineFromEnv(),
+    transcriber: groqTranscriberFromEnv() ?? localFakeTranscriberFromEnv(),
     clock: { now: () => new Date() },
   });
 }

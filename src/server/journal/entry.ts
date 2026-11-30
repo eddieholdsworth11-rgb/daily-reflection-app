@@ -62,6 +62,11 @@ export type JournalErrorCode =
   | "tidy_up_failed"
   | "tag_proposals_unavailable"
   | "tag_proposals_failed"
+  | "voice_unavailable"
+  | "invalid_recording"
+  | "recording_too_long"
+  | "transcription_failed"
+  | "nothing_heard"
   | "invalid_setting";
 
 export class JournalError extends Error {

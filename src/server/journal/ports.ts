@@ -93,7 +93,9 @@ export interface AiPipeline {
   proposeTags(rawText: string, tags: TagToPropose[]): Promise<string[]>;
 }
 
-// Arrives with voice entry (ticket 13).
+// Speech-to-text for voice Entries: Groq's Whisper (src/server/speech/); tests use a fake.
+// The audio is only ever held in memory, for the one request.
 export interface Transcriber {
+  // Returns what was said, as Whisper wrote it.
   transcribe(audio: Blob): Promise<string>;
 }

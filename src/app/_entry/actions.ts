@@ -57,6 +57,23 @@ export async function suggestTags(rawText: string): Promise<string[]> {
   }
 }
 
+export type TranscribeResult = { status: "transcribed"; words: string } | { status: "error"; message: string };
+
+// Turns one recording into words for the text box. The audio lives only in this request's
+// memory and is never stored or logged.
+export async function transcribeRecording(form: FormData): Promise<TranscribeResult> {
+  const audio = form.get("audio");
+  if (!(audio instanceof Blob)) return { status: "error", message: "That recording didn't come through. Try again, or type instead." };
+  try {
+    const journal = await journalForRequest();
+    return { status: "transcribed", words: await journal.transcribe(audio) };
+  } catch (error) {
+    if (error instanceof JournalError) return { status: "error", message: error.message };
+    console.error("Transcription failed:", error instanceof Error ? error.message : error);
+    return { status: "error", message: "Couldn't turn that into words right now. Try again in a moment, or type instead." };
+  }
+}
+
 export type TidyUpResult = { status: "tidied"; journalVersion: string } | { status: "error"; message: string };
 
 // Tidy up is opt-in: it runs only when Eddie taps the button, never on save.

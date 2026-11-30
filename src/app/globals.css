@@ -602,3 +602,25 @@ span.cal-step {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Voice Entry: the Record button is the biggest control on the Entry screen. */
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.record-button {
+  min-height: 4rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.record-button[data-recording] {
+  background: var(--error);
+  color: var(--background);
+}
+
+.record p:empty {
+  display: none;
+}

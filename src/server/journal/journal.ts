@@ -14,8 +14,18 @@ import {
   type Tag,
 } from "./entry";
 import { DEFAULT_NUDGE_SETTINGS, isReminderTime, type NudgeSettings } from "./nudge";
-import type { AiPipeline, Clock, EntryRepository, JournalSettingsRepository, NudgeSettingsRepository, PushDevice, TagRepository } from "./ports";
+import type {
+  AiPipeline,
+  Clock,
+  EntryRepository,
+  JournalSettingsRepository,
+  NudgeSettingsRepository,
+  PushDevice,
+  TagRepository,
+  Transcriber,
+} from "./ports";
 import { looksLikeProofread } from "./proofread-check";
+import { MAX_RECORDING_BYTES, withoutFillers } from "./speech";
 import { streakFrom, type Streak } from "./streak";
 
 export type Day = {
@@ -50,11 +60,13 @@ export type JournalDeps = {
   journalSettings: JournalSettingsRepository;
   // Null when no AI provider is configured, so Tidy up and Tag suggestions are unavailable.
   ai: AiPipeline | null;
+  // Null when no speech-to-text provider is configured, so voice Entries are unavailable.
+  transcriber: Transcriber | null;
   clock: Clock;
 };
 
 // The single server interface from docs/SPEC.md. Screens and tests both go through it.
-export function createJournal({ entries, tags, nudgeSettings, journalSettings, ai, clock }: JournalDeps) {
+export function createJournal({ entries, tags, nudgeSettings, journalSettings, ai, transcriber, clock }: JournalDeps) {
   function today(timezone: string) {
     return localDate(clock.now(), timezone);
   }
@@ -184,6 +196,34 @@ export function createJournal({ entries, tags, nudgeSettings, journalSettings, a
       }
       const activeIds = new Set(active.map((tag) => tag.id));
       return [...new Set(proposed)].filter((id) => activeIds.has(id));
+    },
+
+    voiceAvailable(): boolean {
+      return transcriber !== null;
+    },
+
+    // Turns a recording into words for the text box, without the speech fillers. Nothing is
+    // saved: the words join the Entry only when Eddie saves, and the audio is never stored.
+    async transcribe(audio: Blob): Promise<string> {
+      if (!transcriber) throw new JournalError("voice_unavailable", "Voice Entries aren't set up yet. Type instead.");
+      if (!audio.type.startsWith("audio/") || audio.size === 0) {
+        throw new JournalError("invalid_recording", "That recording didn't come through. Try again, or type instead.");
+      }
+      if (audio.size > MAX_RECORDING_BYTES) {
+        throw new JournalError("recording_too_long", "That recording is too long. Keep each one under ten minutes.");
+      }
+
+      let transcript: string;
+      try {
+        transcript = await transcriber.transcribe(audio);
+      } catch (error) {
+        // Never log what was said, only what went wrong.
+        console.error("Transcription failed:", error instanceof Error ? error.message : error);
+        throw new JournalError("transcription_failed", "Couldn't turn that into words right now. Try again in a moment, or type instead.");
+      }
+      const words = withoutFillers(transcript);
+      if (!words) throw new JournalError("nothing_heard", "No words came through. Try again closer to the microphone.");
+      return words;
     },
 
     async journalSettings(): Promise<JournalSettings> {

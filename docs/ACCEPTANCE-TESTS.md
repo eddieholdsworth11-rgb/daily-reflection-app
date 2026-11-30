@@ -104,3 +104,12 @@ Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a
 - [ ] Tap one suggestion: it fills in like a normal Tag. Save and reload: only the ones you tapped are on.
 - [ ] Write about plans ("tomorrow I'll go for a run") and nothing else: no exercise suggestion.
 - [ ] Without signal, leave the text box: nothing is suggested, and Tags still work by tapping.
+
+## 13: Voice Entry (after the voice PR, with GROQ_API_KEY in Vercel and a redeploy)
+- [ ] On the iPhone home-screen app, Today shows a big **● Record** button above the text box. Without GROQ_API_KEY it isn't there, and typing works as always.
+- [ ] Tap **Record**. The first time, the iPhone asks to use the microphone: allow it. The button turns red and counts up: "■ Stop · 0:05".
+- [ ] Talk about your Day, with a few "um"s, then tap **Stop**. Within a few seconds your words appear at the end of the text box, without the "um"s. Nothing is saved yet.
+- [ ] Close the app before saving and open it again: the words are still there ("Unsaved changes restored").
+- [ ] Fix anything misheard, then Save. Tag suggestions appear for what you said.
+- [ ] Record on the laptop too (the browser asks for the microphone once).
+- [ ] Turn the microphone off for the app in iPhone Settings, then tap Record: it says the microphone is off and to type instead.

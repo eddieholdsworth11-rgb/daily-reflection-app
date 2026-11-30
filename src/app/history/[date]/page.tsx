@@ -83,6 +83,7 @@ async function LateEntry({ date, timezone }: { date: string; timezone: string })
         editable
         tagOptions={activeTags}
         aiAvailable={journal.aiAvailable()}
+        voiceAvailable={journal.voiceAvailable()}
         initial={{
           updatedAt: "",
           rawText: "",
