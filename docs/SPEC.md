@@ -44,7 +44,7 @@ F7. As Eddie, I want sliders reachable with my thumb on one screen, so that scor
 6. As Eddie, I want my speech transcribed into the text box before I save, so that I can check and correct it.
 7. As Eddie, I want my audio deleted as soon as it is transcribed, so that no recordings of my private thoughts are kept.
 8. As Eddie, I want the app to propose Tags from what I wrote, so that I do not have to tag manually.
-9. As Eddie, I want to confirm or reject each proposed Tag with one tap, so that the Tags stay accurate.
+9. As Eddie, I want to confirm or reject each proposed Tag with one tap, so that the Tags stay accurate. (Built 30 November 2026 as tap to accept: a suggestion that isn't tapped is never saved.)
 10. As Eddie, I want to add a Tag the model missed from the fixed list, so that the data is complete.
 11. As Eddie, I want a single Save button, so that the whole Entry is done in one action.
 12. As Eddie, I want saving to count immediately even if the AI service is slow or down, so that a bad night never breaks my streak.

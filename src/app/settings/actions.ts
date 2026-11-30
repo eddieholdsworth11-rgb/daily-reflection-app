@@ -23,9 +23,10 @@ export async function addTag(_prev: TagFormState, formData: FormData) {
   return run(() => journal.addTag(String(formData.get("name") ?? "")));
 }
 
-export async function renameTag(_prev: TagFormState, formData: FormData) {
+export async function saveTag(_prev: TagFormState, formData: FormData) {
   const journal = await journalForRequest();
-  return run(() => journal.renameTag(String(formData.get("id")), String(formData.get("name") ?? "")));
+  const changes = { name: String(formData.get("name") ?? ""), description: String(formData.get("description") ?? "") };
+  return run(() => journal.updateTag(String(formData.get("id")), changes));
 }
 
 export async function setTagRetired(_prev: TagFormState, formData: FormData) {

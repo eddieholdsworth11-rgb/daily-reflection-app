@@ -46,7 +46,7 @@ async function TodayEntry() {
         editable={day.editable}
         tagOptions={activeTags}
         streak={streak}
-        tidyAvailable={journal.tidyUpAvailable()}
+        aiAvailable={journal.aiAvailable()}
         initial={{
           updatedAt: day.entry?.updatedAt ?? "",
           rawText: day.entry?.rawText ?? "",

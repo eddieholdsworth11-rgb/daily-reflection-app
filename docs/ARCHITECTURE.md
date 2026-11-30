@@ -34,7 +34,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 | `src/app/_shared/` | Small pieces used by several screens: telling the server the device's timezone, registering the service worker, formatting a Day. |
 | `public/sw.js` | The service worker: keeps the app's code and the last Entry screen on the device (see below). Files in `public/` are served as they are. |
 | `src/server/journal/` | The journal itself: the rules, the server interface and the database code. See below. |
-| `src/server/ai/` | The AI behind Tidy up: the proofread prompt, the Claude Haiku call, and a local stand-in for when no key is set. |
+| `src/server/ai/` | The AI behind Tidy up and Tag suggestions: the prompts, the models (`models.ts`), the Claude calls, and a local stand-in for when no key is set. |
 | `src/server/composition.ts` | Plugs the real services into the journal for each request. |
 | `src/server/database.types.ts` | TypeScript types for the database tables, generated from the migrations by `npm run db:types`. Never edited by hand. |
 | `src/lib/supabase/` | Creates a Supabase connection that acts as the signed-in user, for server code. |
@@ -182,12 +182,26 @@ This project uses Next.js 16, which changed several things. `AGENTS.md` points A
 ### Tags
 
 - **Tables** (`supabase/migrations/20261117010000_tags.sql`):
-  - `tags`: each owner's list. A Tag has a name, unique per owner ignoring case, and an `is_retired` flag. Tags are never deleted.
-  - `entry_tags`: which Tags an Entry has, with a `source` (`manual` now; `proposed_confirmed` once AI proposals arrive in ticket 12).
+  - `tags`: each owner's list. A Tag has a name, unique per owner ignoring case, a `description` of what counts as it (up to 200 characters, shown only in Settings), and an `is_retired` flag. Tags are never deleted.
+  - `entry_tags`: which Tags an Entry has, with a `source`: `manual`, or `proposed_confirmed` when Eddie tapped a suggested Tag.
   - Row-level security means a link can only join the owner's own Entry to the owner's own Tag.
-- **Starter Tags.** A database trigger on new accounts calls `seed_starter_tags`, which creates the ten starter Tags. The migration also runs it once for every existing account.
+- **Starter Tags.** A database trigger on new accounts calls `seed_starter_tags`, which creates the ten starter Tags with the descriptions tested in ticket 10 (both live in `private.starter_tags()`, migration `20261130000000_tag_descriptions.sql`). Existing accounts got those descriptions for any starter Tag still under its starter name.
 - **Saving.** `saveEntry` takes the chosen `tagIds` and makes the Entry's Tags exactly those. Retired Tags already on the Entry are always kept, because the Entry screen no longer shows them as chips. A retired Tag is never newly added, and an id that isn't one of the owner's Tags is refused.
-- **Screens.** The chips sit below the sliders. History and the journal page show each Entry's Tags, retired ones included. Settings adds, renames, retires and brings back Tags.
+- **Screens.** The chips sit below the sliders. History and the journal page show each Entry's Tags, retired ones included. Settings adds, renames, describes, retires and brings back Tags.
+
+### Tag suggestions
+
+```
+ Leave the text box ──► suggestTags (_entry/actions.ts) ──► journal.proposeTags(words)
+   (or a recording's        1. sends the words and the active Tags, with their descriptions, to the AiPipeline
+    words land)              2. keeps only ids of the user's own active Tags
+                     ◄── ids ── chips show them dashed with a ✦ ── a tap turns one on
+ Save ──► saveEntry(tagIds, proposedTagIds) ──► entry_tags.source = proposed_confirmed for tapped suggestions
+```
+
+- **When.** The Entry screen asks once Eddie finishes writing: when the text box loses focus (`use-tag-suggestions.ts`), and only if the words changed since the last ask. Saving never waits for it, and nothing is stored until Save. If the AI is down or slow, there are simply no suggestions.
+- **Accept by tapping.** A suggested chip is dashed with a ✦ (and reads "(suggested)" to a screen reader). Tapping it turns it on like any chip. Untapped suggestions are never saved.
+- **The AI** (`anthropic-pipeline.ts`) calls Claude Sonnet 5.5 with the Tag prompt (`tag-prompt.ts`), which lists each Tag's id, name and description, and asks for the ids as JSON. If Sonnet declines an Entry on safety grounds, Anthropic's server-side fallback retries it on its default substitute model. The local stand-in suggests a Tag when the words contain its name.
 
 ### Export
 
@@ -282,8 +296,8 @@ The keys never go in the repository or the chat.
 Local Supabase is many services (database, sign-in, API gateway, admin screen, test inbox), each packaged as a container. OrbStack is the program that runs those containers on the Mac.
 
 ## AI test set (ticket 10)
-`scripts/ai-eval/` holds the prompt (`prompt.mjs`), 20 made-up Entries with the Tags they should get (`cases.mjs`), and the runner (`run.mjs`).
-- `npm run ai:eval` sends every Entry to each model 3 times and prints how often the Tags and the kept words were exactly right, plus the cost. `-- --models haiku --runs 1` narrows it down. `-- --speech` checks speech-to-text using the Mac's voice and deletes the audio afterwards.
+`scripts/ai-eval/` holds 20 made-up Entries with the Tags and words they should get (`cases.mjs`), and the runner (`run.mjs`). The runner imports the app's own prompts and models from `src/server/ai/`, so it always checks what ships.
+- `npm run ai:eval` runs both jobs, the proofread (in both modes) and the Tag suggestions, on the models the app uses, 3 times per Entry. It prints how often the Tags and the kept words were exactly right, plus the cost. `-- --job tags --models sonnet,haiku --runs 1` compares or narrows it down. `-- --speech` checks speech-to-text using the Mac's voice and deletes the audio afterwards.
 - It needs `ANTHROPIC_API_KEY` and `GROQ_API_KEY` in `.env.local`, and skips any model whose key is missing. Results go to `scripts/ai-eval/results/`, which git ignores. Never put real journal text in the cases.
 - It is not part of CI: it costs money and calls outside services. Run it by hand whenever the prompt, the Tag descriptions or a model change. The current choice and scores are in `docs/decisions/0002-ai-providers.md`.
 

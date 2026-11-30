@@ -121,14 +121,14 @@ isOneToOne: false
                   ]
                 },"tags": {
                   Row: {
-                    "created_at": string,"id": string,"is_retired": boolean,"name": string,"owner_id": string,"position": number
+                    "created_at": string,"description": string,"id": string,"is_retired": boolean,"name": string,"owner_id": string,"position": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_retired"?: boolean,"name": string,"owner_id"?: string,"position"?: number
+                    "created_at"?: string,"description"?: string,"id"?: string,"is_retired"?: boolean,"name": string,"owner_id"?: string,"position"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_retired"?: boolean,"name"?: string,"owner_id"?: string,"position"?: number
+                    "created_at"?: string,"description"?: string,"id"?: string,"is_retired"?: boolean,"name"?: string,"owner_id"?: string,"position"?: number
                   }
                   Relationships: [
                     

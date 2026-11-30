@@ -21,5 +21,8 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // Browser tests never call a real AI, even on a machine with keys in .env.local: the app
+    // uses its local stand-ins instead (src/server/ai/local-fake-pipeline.ts).
+    env: { ...(process.env as Record<string, string>), ANTHROPIC_API_KEY: "", GROQ_API_KEY: "", LOCAL_FAKE_AI: "on" },
   },
 });

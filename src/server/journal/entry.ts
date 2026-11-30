@@ -4,7 +4,8 @@ export type ScoreName = (typeof SCORE_NAMES)[number];
 // null means Eddie left that Score unset.
 export type Scores = Record<ScoreName, number | null>;
 
-export type Tag = { id: string; name: string; isRetired: boolean };
+// description says what counts as the Tag. Only Settings shows it; Tag suggestions read it.
+export type Tag = { id: string; name: string; description: string; isRetired: boolean };
 
 export type Entry = {
   id: string;
@@ -34,6 +35,8 @@ export type EntryInput = {
   rawText: string;
   // Active Tags chosen for the Day. Retired Tags already on the Entry are kept regardless.
   tagIds: string[];
+  // Tags the AI suggested on screen. Chosen ones among them are recorded as proposed and confirmed.
+  proposedTagIds?: string[];
   // updatedAt of the Entry this edit started from, or null if there was none.
   // A mismatch means another device saved in between.
   expectedUpdatedAt: string | null;
@@ -48,6 +51,7 @@ export type JournalErrorCode =
   | "day_not_editable"
   | "invalid_tag"
   | "invalid_tag_name"
+  | "invalid_tag_description"
   | "tag_exists"
   | "entry_changed"
   | "invalid_reminder_time"
@@ -56,6 +60,8 @@ export type JournalErrorCode =
   | "nothing_to_tidy"
   | "tidy_up_unavailable"
   | "tidy_up_failed"
+  | "tag_proposals_unavailable"
+  | "tag_proposals_failed"
   | "invalid_setting";
 
 export class JournalError extends Error {
@@ -79,6 +85,16 @@ export function validateEntryInput({ scores, rawText }: EntryInput) {
   if (!hasScore && rawText.trim() === "") {
     throw new JournalError("empty_entry", "Write something or set a Score before saving.");
   }
+}
+
+export const MAX_TAG_DESCRIPTION = 200;
+
+export function normaliseTagDescription(description: string) {
+  const trimmed = description.trim().replace(/\s+/g, " ");
+  if (trimmed.length > MAX_TAG_DESCRIPTION) {
+    throw new JournalError("invalid_tag_description", `A Tag description can be at most ${MAX_TAG_DESCRIPTION} characters.`);
+  }
+  return trimmed;
 }
 
 export function normaliseTagName(name: string) {

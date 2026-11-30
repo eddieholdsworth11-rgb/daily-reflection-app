@@ -19,8 +19,9 @@ export interface EntryRepository {
   firstEntryDate(): Promise<string | null>;
   // Every Entry the user has, oldest first.
   listAll(): Promise<Entry[]>;
-  // Makes the Entry's Tags exactly these, recording new ones as added manually.
-  setTags(entryId: string, tagIds: string[]): Promise<void>;
+  // Makes the Entry's Tags exactly these. Newly added ones are recorded as proposed and
+  // confirmed when they are in proposedTagIds, otherwise as added manually.
+  setTags(entryId: string, tagIds: string[], proposedTagIds: string[]): Promise<void>;
   // The date of every Entry, oldest first. Used for the streak.
   entryDates(): Promise<string[]>;
   // Stores the Journal version made from fromRawText. False when the Raw text has
@@ -34,11 +35,11 @@ export interface JournalSettingsRepository {
   save(settings: JournalSettings): Promise<void>;
 }
 
-// add and rename return null when another Tag already has that name.
+// add and update return null when another Tag already has that name.
 export interface TagRepository {
   list(): Promise<Tag[]>;
   add(name: string): Promise<Tag | null>;
-  rename(id: string, name: string): Promise<Tag | null>;
+  update(id: string, changes: { name: string; description: string }): Promise<Tag | null>;
   setRetired(id: string, isRetired: boolean): Promise<void>;
 }
 
@@ -80,12 +81,16 @@ export interface PushSender {
   send(device: PushDevice, message: PushMessage): Promise<"sent" | "gone">;
 }
 
-// The proofread runs on Claude Haiku (src/server/ai/); tests use a fake.
-// Tag proposals (ticket 12) join it later.
+// What the AI is told about each active Tag when suggesting Tags.
+export type TagToPropose = Pick<Tag, "id" | "name" | "description">;
+
+// The proofread runs on Claude Haiku and Tag proposals on Claude Sonnet (src/server/ai/);
+// tests use a fake.
 export interface AiPipeline {
   // Returns the Journal version: the same words, proofread as the mode allows.
   cleanup(rawText: string, mode: ProofreadMode): Promise<string>;
-  proposeTags(rawText: string, tagList: string[]): Promise<string[]>;
+  // Returns the ids of the Tags that apply to what the Entry says was done or had that Day.
+  proposeTags(rawText: string, tags: TagToPropose[]): Promise<string[]>;
 }
 
 // Arrives with voice entry (ticket 13).

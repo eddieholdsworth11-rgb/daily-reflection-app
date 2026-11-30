@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import type { Tag } from "@/server/journal/entry";
-import { addTag, renameTag, setTagRetired, type TagFormState } from "./actions";
+import { MAX_TAG_DESCRIPTION, type Tag } from "@/server/journal/entry";
+import { addTag, saveTag, setTagRetired, type TagFormState } from "./actions";
 
 const none: TagFormState = {};
 
@@ -12,6 +12,10 @@ export function TagSettings({ tags }: { tags: Tag[] }) {
   return (
     <section className="stack" aria-labelledby="tags-heading">
       <h2 id="tags-heading">Tags</h2>
+      <p className="muted">
+        Each Tag&apos;s description says what counts as it. Only this page shows it; Tag suggestions read it to decide
+        whether a Tag fits your Day.
+      </p>
       <ul className="tag-list">
         {active.map((tag) => (
           <TagRow key={tag.id} tag={tag} />
@@ -34,15 +38,24 @@ export function TagSettings({ tags }: { tags: Tag[] }) {
 }
 
 function TagRow({ tag }: { tag: Tag }) {
-  const [renameState, rename, renaming] = useActionState(renameTag, none);
+  const [saveState, save, saving] = useActionState(saveTag, none);
   const [retireState, retire, retiring] = useActionState(setTagRetired, none);
-  const error = renameState.error ?? retireState.error;
+  const error = saveState.error ?? retireState.error;
   return (
     <li className="tag-row">
-      <form action={rename} className="tag-rename">
+      <form action={save} className="tag-edit">
         <input type="hidden" name="id" value={tag.id} />
-        <input name="name" defaultValue={tag.name} aria-label={`Name of ${tag.name}`} maxLength={40} required />
-        <button type="submit" className="secondary" disabled={renaming}>Rename</button>
+        <div className="tag-rename">
+          <input name="name" defaultValue={tag.name} aria-label={`Name of ${tag.name}`} maxLength={40} required />
+          <button type="submit" className="secondary" disabled={saving}>Save</button>
+        </div>
+        <input
+          name="description"
+          defaultValue={tag.description}
+          aria-label={`What counts as ${tag.name}`}
+          placeholder="What counts? Helps Tag suggestions."
+          maxLength={MAX_TAG_DESCRIPTION}
+        />
       </form>
       <form action={retire}>
         <input type="hidden" name="id" value={tag.id} />

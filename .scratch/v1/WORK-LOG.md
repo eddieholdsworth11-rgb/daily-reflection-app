@@ -82,3 +82,13 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
 - Built a test set of 20 made-up Entries, and `npm run ai:eval` to score each model on them. Eddie added the Groq and Anthropic keys himself.
 - My mistakes along the way: two bugs in the test script (the first full run crashed while marking, costing about $1 of Anthropic credit), and some over-strict test expectations, which I loosened and recorded in the ADR.
 - Result: Haiku for the proofread, Sonnet for Tags, and Groq Whisper Turbo for speech. Written up as docs/decisions/0002-ai-providers.md (proposed). **Needs Eddie:** approve it, or pick differently.
+
+## 30 November 2026: tickets 12, 13 and 15
+- Merged before this: #16 (ticket 10) and #17, from another session: ticket 11 changed to an opt-in **Tidy up** button at Eddie's request, plus a new ticket 17, the streak.
+- Eddie's calls for what's left: Tag suggestions arrive when he finishes writing, shown dashed with a ✦, and only a tap adds one. The Scores chart is drawn by hand in the app's colours, with no Tags on it for now. Ticket 16 stays parked.
+- **12 Tag suggestions**, on branch `12-ai-tag-proposals`:
+  - Tags gained a description, and the starter Tags got the tested ones.
+  - Sonnet 5.5 suggests Tags, with Anthropic's server-side fallback on.
+  - Chosen suggestions are saved as `proposed_confirmed`.
+  - The test set now imports the app's own prompts and models, so it can't drift from what ships.
+- Test note: browser tests now always use the local AI stand-ins, even on a machine with real keys in `.env.local` (the Playwright web server gets empty keys).

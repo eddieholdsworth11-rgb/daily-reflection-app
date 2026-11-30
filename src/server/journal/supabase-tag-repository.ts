@@ -1,8 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../database.types";
+import type { Tag } from "./entry";
 import type { TagRepository } from "./ports";
 
 const UNIQUE_VIOLATION = "23505";
+const TAG_FIELDS = "id, name, description, is_retired";
+
+type TagRow = Pick<Database["public"]["Tables"]["tags"]["Row"], "id" | "name" | "description" | "is_retired">;
+
+function toTag({ id, name, description, is_retired }: TagRow): Tag {
+  return { id, name, description, isRetired: is_retired };
+}
 
 // Expects a client signed in as the user, so row-level security applies.
 export function createSupabaseTagRepository(supabase: SupabaseClient<Database>): TagRepository {
@@ -10,11 +18,11 @@ export function createSupabaseTagRepository(supabase: SupabaseClient<Database>):
     async list() {
       const { data, error } = await supabase
         .from("tags")
-        .select("id, name, is_retired")
+        .select(TAG_FIELDS)
         .order("position")
         .order("created_at");
       if (error) throw new Error(`Could not load Tags: ${error.message}`);
-      return data.map(({ id, name, is_retired }) => ({ id, name, isRetired: is_retired }));
+      return data.map(toTag);
     },
 
     async add(name) {
@@ -27,23 +35,23 @@ export function createSupabaseTagRepository(supabase: SupabaseClient<Database>):
       const { data, error } = await supabase
         .from("tags")
         .insert({ name, position: (last?.position ?? 0) + 1 })
-        .select("id, name, is_retired")
+        .select(TAG_FIELDS)
         .single();
       if (error?.code === UNIQUE_VIOLATION) return null;
       if (error) throw new Error(`Could not add the Tag: ${error.message}`);
-      return { id: data.id, name: data.name, isRetired: data.is_retired };
+      return toTag(data);
     },
 
-    async rename(id, name) {
+    async update(id, { name, description }) {
       const { data, error } = await supabase
         .from("tags")
-        .update({ name })
+        .update({ name, description })
         .eq("id", id)
-        .select("id, name, is_retired")
+        .select(TAG_FIELDS)
         .single();
       if (error?.code === UNIQUE_VIOLATION) return null;
-      if (error) throw new Error(`Could not rename the Tag: ${error.message}`);
-      return { id: data.id, name: data.name, isRetired: data.is_retired };
+      if (error) throw new Error(`Could not change the Tag: ${error.message}`);
+      return toTag(data);
     },
 
     async setRetired(id, isRetired) {

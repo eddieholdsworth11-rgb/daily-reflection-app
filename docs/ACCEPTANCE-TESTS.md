@@ -97,3 +97,10 @@ Devices: **Phone** = the installed home-screen app on the iPhone. **Laptop** = a
 - [ ] Save tonight's Entry: the count goes up straight away. On a 3rd, 7th, 14th, 30th … Day, a short congratulation appears.
 - [ ] Skip a night. Next day, Today says you missed it and offers **Add a late Entry** to win the streak back. Add it, return to Today: the streak includes it and the note has gone.
 - [ ] After a broken streak, "Best N days" shows next to the current one.
+
+## 12: Tag suggestions (after the Tag suggestions PR and `npm run db:push:hosted`)
+- [ ] **Settings → Tags**: each Tag has a "What counts" box under its name, filled in for the ten starter Tags. Change one, tap **Save**, reload: it stays. The Entry screen never shows these.
+- [ ] On Today, write about your Day (say a run at the beach), then tap a slider or tap away from the text box. Within a few seconds the Tags that fit show a dashed outline and a ✦, with "Suggested from what you wrote".
+- [ ] Tap one suggestion: it fills in like a normal Tag. Save and reload: only the ones you tapped are on.
+- [ ] Write about plans ("tomorrow I'll go for a run") and nothing else: no exercise suggestion.
+- [ ] Without signal, leave the text box: nothing is suggested, and Tags still work by tapping.

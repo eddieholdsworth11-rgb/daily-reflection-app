@@ -48,7 +48,7 @@ async function JournalDay({ params }: Pick<PageProps<"/history/[date]">, "params
           <TidyUp
             date={day.date}
             journalVersion={day.entry.journalVersion}
-            available={journal.tidyUpAvailable()}
+            available={journal.aiAvailable()}
             ready={day.entry.rawText.trim() !== ""}
           />
           <section aria-labelledby="raw-text">
@@ -82,6 +82,7 @@ async function LateEntry({ date, timezone }: { date: string; timezone: string })
         timezone={timezone}
         editable
         tagOptions={activeTags}
+        aiAvailable={journal.aiAvailable()}
         initial={{
           updatedAt: "",
           rawText: "",
