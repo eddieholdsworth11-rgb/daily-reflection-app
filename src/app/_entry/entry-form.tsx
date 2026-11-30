@@ -9,6 +9,7 @@ import { SCORE_NAMES, type Tag } from "@/server/journal/entry";
 import type { Streak } from "@/server/journal/streak";
 import { formatDay } from "../_shared/format-day";
 import { saveTodayEntry, type SavedValues, type SaveState } from "./actions";
+import { RecordButton } from "./record-button";
 import { ScoreSlider } from "./score-slider";
 import { StreakLine } from "./streak-line";
 import { TagChips } from "./tag-chips";
@@ -39,11 +40,24 @@ type Props = {
   streak?: Streak;
   // Whether an AI provider is configured, so Tidy up and Tag suggestions can be offered.
   aiAvailable?: boolean;
+  // Whether speech-to-text is configured, so the Record button can be offered.
+  voiceAvailable?: boolean;
 };
 
 const idle: SaveState = { status: "idle" };
 
-export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, initial, streak, aiAvailable = false }: Props) {
+export function EntryForm({
+  mode,
+  userId,
+  date,
+  timezone,
+  editable,
+  tagOptions,
+  initial,
+  streak,
+  aiAvailable = false,
+  voiceAvailable = false,
+}: Props) {
   const router = useRouter();
   const offline = useOffline();
   const [state, action, pending] = useActionState(saveTodayEntry, idle);
@@ -81,6 +95,14 @@ export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, 
   const locked = !editable || dayEnded || (state.status === "error" && state.code === "day_not_editable");
   const tagSuggestions = useTagSuggestions(aiAvailable && !locked);
   const changedElsewhere = state.status === "error" && state.code === "entry_changed";
+
+  // A recording's words go at the end of the text box, as a new paragraph, for checking before Save.
+  // The draft autosave keeps them from here on.
+  function addSpokenWords(words: string) {
+    const joined = rawText.trim() ? `${rawText.trimEnd()}\n\n${words}` : words;
+    setRawText(joined);
+    tagSuggestions.suggestFor(joined);
+  }
 
   // A late Entry is saved once, then the page shows it as a read-only journal page.
   useEffect(() => {
@@ -124,6 +146,8 @@ export function EntryForm({ mode, userId, date, timezone, editable, tagOptions, 
       {streak && (
         <StreakLine streak={streak} savedToday={streak.todayDone || lastSaved.updatedAt !== ""} justSaved={state.status === "saved"} />
       )}
+
+      {voiceAvailable && !locked && <RecordButton disabled={pending} onTranscribed={addSpokenWords} />}
 
       <label className="field">
         <span>How was your Day?</span>

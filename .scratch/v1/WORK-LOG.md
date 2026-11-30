@@ -92,3 +92,7 @@ Asked: write manual acceptance tests, tidy the branches and repository, then wor
   - Chosen suggestions are saved as `proposed_confirmed`.
   - The test set now imports the app's own prompts and models, so it can't drift from what ships.
 - Test note: browser tests now always use the local AI stand-ins, even on a machine with real keys in `.env.local` (the Playwright web server gets empty keys).
+- **13 Voice Entry**, on branch `13-voice-entry` (built on 12):
+  - A big Record button sits above the text box. The phone records, and the server turns it into words with Groq's Whisper Turbo, with the fillers taken out. The words join the text box for checking before Save.
+  - The audio is never stored.
+  - Test browsers get a microphone that plays a tone. On this Mac, headless Chrome's own pretend microphone never answered.

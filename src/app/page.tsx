@@ -47,6 +47,7 @@ async function TodayEntry() {
         tagOptions={activeTags}
         streak={streak}
         aiAvailable={journal.aiAvailable()}
+        voiceAvailable={journal.voiceAvailable()}
         initial={{
           updatedAt: day.entry?.updatedAt ?? "",
           rawText: day.entry?.rawText ?? "",

@@ -32,9 +32,16 @@ export function fakeAiPipeline({ failing = false, reply, proposals }: { failing?
   return pipeline;
 }
 
-export function fakeTranscriber({ failing = false } = {}): Transcriber {
-  return {
-    transcribe: () =>
-      failing ? Promise.reject(new Error("Fake speech-to-text is down")) : Promise.resolve("Transcribed words"),
+// Hears `transcript` in every recording, or fails when `failing` is set. `received` keeps
+// what it was given.
+export function fakeTranscriber({ failing = false, transcript = "Went for a swim." } = {}) {
+  const received: Blob[] = [];
+  const transcriber: Transcriber & { received: Blob[] } = {
+    received,
+    transcribe: (audio) => {
+      received.push(audio);
+      return failing ? Promise.reject(new Error("Fake speech-to-text is down")) : Promise.resolve(transcript);
+    },
   };
+  return transcriber;
 }

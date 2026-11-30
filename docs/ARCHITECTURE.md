@@ -35,6 +35,7 @@ Terms follow `CONTEXT.md` (Entry, Day, Score, Tag, Nudge, Backfill, Raw text, Jo
 | `public/sw.js` | The service worker: keeps the app's code and the last Entry screen on the device (see below). Files in `public/` are served as they are. |
 | `src/server/journal/` | The journal itself: the rules, the server interface and the database code. See below. |
 | `src/server/ai/` | The AI behind Tidy up and Tag suggestions: the prompts, the models (`models.ts`), the Claude calls, and a local stand-in for when no key is set. |
+| `src/server/speech/` | Speech-to-text for voice Entries: the Groq Whisper call, and a local stand-in for when no key is set. |
 | `src/server/composition.ts` | Plugs the real services into the journal for each request. |
 | `src/server/database.types.ts` | TypeScript types for the database tables, generated from the migrations by `npm run db:types`. Never edited by hand. |
 | `src/lib/supabase/` | Creates a Supabase connection that acts as the signed-in user, for server code. |
@@ -233,6 +234,25 @@ Tidy up is opt-in: the AI runs only when Eddie taps **Tidy up**, never on save. 
 - **Never logged.** Errors log only what went wrong, never the text sent or received.
 - **Settings → Tidy up** chooses "Punctuation and spelling only" (default) or "Also add small missing words" (`journal_settings`, one row per user, with row-level security).
 
+### Voice Entries
+
+```
+ Record ──► MediaRecorder (record-button.tsx), audio held in the phone's memory
+ Stop ────► transcribeRecording (_entry/actions.ts) ──► journal.transcribe(audio)
+              1. refuses empty, non-audio or over-4 MB recordings (about ten minutes)
+              2. sends the audio to the Transcriber (Groq's Whisper Turbo)
+              3. takes the speech fillers out (speech.ts, withoutFillers)
+          ◄── words ── added to the end of the text box, to check before Save
+```
+
+- **The audio is never stored.** It exists only in the phone's memory while recording, then in the memory of the one request that sends it to Groq, and is dropped when the words come back. Nothing writes it to a file, the database or a log. Groq keeps nothing with Zero Data Retention on (see `docs/decisions/0002-ai-providers.md`).
+- **Nothing is saved until Save.** The words land in the text box, where the draft autosave keeps them on the device like typed words. So closing the app after the words arrive loses nothing. Tag suggestions are asked for as soon as they land.
+- **Fillers.** Whisper is shown a hint made only of filler sounds ("Um, uh, hmm"), so it writes them as fillers instead of mishearing them as words. `withoutFillers` then takes them out, with the comma that came with them, and capitalises a sentence that began with one. Because the hint holds nothing else, a silent recording can't make up words.
+- **Size.** The recorder records at 32 kbit/s and stops at ten minutes (about 2.4 MB). A recording goes up as one Server Action, whose size limit is raised to 4.4 MB in `next.config.ts`, inside Vercel's 4.5 MB limit for a request.
+- **Formats.** iPhones record MP4 and Chrome WebM. Both are sent as recorded.
+- **The key.** `GROQ_API_KEY` lives in Vercel (and optionally `.env.local`). Without it, the Record button isn't shown and typing works as always. Locally, `LOCAL_FAKE_AI=on` plugs in a stand-in (`local-fake-transcriber.ts`) that always hears "Um, this is what I said."
+- **Tests.** Test browsers have no microphone, so `e2e/voice.spec.ts` gives the page one that plays a tone made in the browser. The app's real recording code runs on it, in Chrome and in iPhone WebKit. A real iPhone and a real voice are checked by hand.
+
 ### The streak
 
 - **The rules** (`src/server/journal/streak.ts`, plain logic tested in `tests/streak.test.ts`): the streak is the number of Days in a row with an Entry, ending today, or ending yesterday while today is still open (so it lasts until midnight). Late Entries count. It also gives the best run ever.
@@ -290,6 +310,7 @@ The keys never go in the repository or the chat.
 | Supabase | Containers run by OrbStack (`npm run db:start`) | supabase.com project |
 | Sign-in emails | Never sent: caught by the Mailpit test inbox at http://127.0.0.1:54324 | Sent by Supabase's email service |
 | Settings | `.env.local`, written by `npm run env:local` (including throwaway push keys) | Vercel environment variables |
+| AI and speech-to-text | Stand-ins (`LOCAL_FAKE_AI=on`) unless real keys are in `.env.local`; browser tests always use the stand-ins | Claude (`ANTHROPIC_API_KEY`) and Groq (`GROQ_API_KEY`) |
 | Data | Throwaway; `npm run db:reset` wipes it | Eddie's real journal |
 | Database changes | Applied by `npm run db:start` / `db:reset` | Applied with `npm run db:push:hosted` after a merge (see below) |
 
